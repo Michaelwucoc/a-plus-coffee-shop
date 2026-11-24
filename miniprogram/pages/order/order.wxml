@@ -1,76 +1,53 @@
 <view class="order-page">
-  <form bindsubmit="submitOrder">
-    <!-- 收货信息 -->
-    <view class="form-section">
-      <view class="section-title">收货信息</view>
-      <view class="form-group">
-        <label>姓名</label>
-        <input
-          type="text"
-          name="recipientName"
-          placeholder="请输入姓名"
-          value="{{form.recipientName}}"
-        />
-      </view>
-      <view class="form-group">
-        <label>电话</label>
-        <input
-          type="tel"
-          name="recipientPhone"
-          placeholder="请输入电话号码"
-          value="{{form.recipientPhone}}"
-        />
-      </view>
-      <view class="form-group">
-        <label>备注</label>
-        <input
-          type="text"
-          name="remarks"
-          placeholder="如有特殊要求请填写"
-          value="{{form.remarks}}"
-        />
-      </view>
+  <view wx:if="{{orders.length > 0}}" class="order-list">
+    <view class="tabs">
+      <view class="tab-item {{activeTab === 'all' ? 'active' : ''}}" bindtap="changeTab" data-status="all">全部</view>
+      <view class="tab-item {{activeTab === 'pending' ? 'active' : ''}}" bindtap="changeTab" data-status="pending">待支付</view>
+      <view class="tab-item {{activeTab === 'ready' ? 'active' : ''}}" bindtap="changeTab" data-status="ready">待取餐</view>
+      <view class="tab-item {{activeTab === 'completed' ? 'active' : ''}}" bindtap="changeTab" data-status="completed">已完成</view>
     </view>
 
-    <!-- 配送方式 -->
-    <view class="form-section">
-      <view class="section-title">配送方式</view>
-      <radio-group name="deliveryType" bindchange="selectDeliveryType">
-        <label class="radio-item">
-          <radio value="pickup" checked="{{form.deliveryType === 'pickup'}}" />
-          店内取餐（免费）
-        </label>
-        <label class="radio-item">
-          <radio value="delivery" checked="{{form.deliveryType === 'delivery'}}" />
-          配送上门（+5元）
-        </label>
-      </radio-group>
-    </view>
+    <view class="list">
+      <view
+        wx:for="{{orders}}"
+        wx:key="id"
+        class="order-item"
+        bindtap="viewOrder"
+        data-order="{{item}}"
+      >
+        <view class="order-header">
+          <view class="order-no">{{item.orderNo}}</view>
+          <view class="order-status">{{getStatusText(item.status)}}</view>
+        </view>
 
-    <!-- 订单小计 -->
-    <view class="order-summary">
-      <view class="summary-row">
-        <view class="label">商品合计</view>
-        <view class="value">¥{{subtotal.toFixed(2)}}</view>
-      </view>
-      <view class="summary-row" wx:if="{{couponDiscount > 0}}">
-        <view class="label">优惠券</view>
-        <view class="value negative">-¥{{couponDiscount.toFixed(2)}}</view>
-      </view>
-      <view class="summary-row" wx:if="{{form.deliveryType === 'delivery'}}">
-        <view class="label">配送费</view>
-        <view class="value">+¥5.00</view>
-      </view>
-      <view class="summary-row total">
-        <view class="label">应付金额</view>
-        <view class="value">¥{{totalAmount.toFixed(2)}}</view>
-      </view>
-    </view>
+        <view class="order-info">
+          <view class="info-row">
+            <view class="label">总金额</view>
+            <view class="price">¥{{item.totalAmount.toFixed(2)}}</view>
+          </view>
+          <view class="info-row">
+            <view class="label">下单时间</view>
+            <view class="time">{{formatDate(item.createdAt)}}</view>
+          </view>
+        </view>
 
-    <!-- 提交按钮 -->
-    <view class="button-group">
-      <button class="cancel-btn" bindtap="goBack">取消</button>
-      <button class="submit-btn" formType="submit">确认下单并支付</button>
+        <view class="order-items">
+          <view wx:for="{{item.items}}" wx:key="id" wx:for-item="product" class="product">
+            {{product.name}} x{{product.quantity}}
+          </view>
+        </view>
+
+        <view class="order-footer">
+          <button class="detail-btn" bindtap="viewOrder" data-order="{{item}}">查看详情</button>
+        </view>
+      </view>
     </view>
-  </form>
+  </view>
+
+  <view wx:else class="empty-state">
+    <view class="empty-icon">📭</view>
+    <view class="empty-text">暂无订单</view>
+    <button class="go-shop-btn" bindtap="goToMenu">去购物</button>
+  </view>
 </view>
+
