@@ -26,7 +26,14 @@ Page({
       success: (res) => {
         this.setData({ loading: false });
         if (res.data.code === 0) {
-          this.setData({ orders: res.data.data });
+          // 预格式化订单数据
+          const formattedOrders = res.data.data.map(order => ({
+            ...order,
+            totalAmountFormatted: order.totalAmount.toFixed(2),
+            createdAtFormatted: new Date(order.createdAt).toLocaleString('zh-CN').split('/').join('-'),
+            statusText: this.getStatusText(order.status)
+          }));
+          this.setData({ orders: formattedOrders });
         }
       },
       fail: () => {

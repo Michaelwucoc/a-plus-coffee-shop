@@ -17,17 +17,17 @@
       >
         <view class="order-header">
           <view class="order-no">{{item.orderNo}}</view>
-          <view class="order-status">{{getStatusText(item.status)}}</view>
+          <view class="order-status">{{item.statusText}}</view>
         </view>
 
         <view class="order-info">
           <view class="info-row">
             <view class="label">总金额</view>
-            <view class="price">¥{{item.totalAmount.toFixed(2)}}</view>
+            <view class="price">¥{{item.totalAmountFormatted}}</view>
           </view>
           <view class="info-row">
             <view class="label">下单时间</view>
-            <view class="time">{{formatDate(item.createdAt)}}</view>
+            <view class="time">{{item.createdAtFormatted}}</view>
           </view>
         </view>
 
