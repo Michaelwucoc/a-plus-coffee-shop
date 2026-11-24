@@ -1,0 +1,48 @@
+<view class="page">
+  <view class="category-tabs">
+    <scroll-view scroll-x="true" class="tabs-scroll">
+      <view
+        wx:for="{{categories}}"
+        wx:key="id"
+        class="tab-item {{currentCategory === item.id ? 'active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="selectCategory"
+      >
+        {{item.name}}
+      </view>
+    </scroll-view>
+  </view>
+
+  <scroll-view scroll-y="true" class="menu-list" scroll-top="{{scrollTop}}">
+    <loading wx:if="{{loading}}" />
+
+    <view class="menu-items">
+      <view
+        wx:for="{{menu}}"
+        wx:key="id"
+        wx:if="{{item.categoryId === currentCategory}}"
+        class="menu-item"
+      >
+        <view class="item-image">
+          <image src="{{item.image}}" mode="aspectFill" />
+        </view>
+
+        <view class="item-info">
+          <view class="item-name">{{item.name}}</view>
+          <view class="item-desc">{{item.description}}</view>
+
+          <view class="item-footer">
+            <view class="item-price">¥{{item.price}}</view>
+            <button
+              class="add-btn"
+              data-item="{{item}}"
+              bindtap="addToCart"
+            >
+              +
+            </button>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

@@ -1,0 +1,111 @@
+.order-page {
+  padding: 15px;
+}
+
+.form-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #000;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.radio-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  font-size: 14px;
+  color: #000;
+}
+
+.radio-item radio {
+  margin-right: 10px;
+}
+
+.order-summary {
+  background: #fff;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.summary-row.total {
+  border-top: 1px solid #eee;
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #000;
+}
+
+.value.negative {
+  color: #ff6b6b;
+}
+
+.button-group {
+  display: flex;
+  gap: 10px;
+  padding-bottom: calc(15px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(15px + env(safe-area-inset-bottom));
+}
+
+.cancel-btn,
+.submit-btn {
+  flex: 1;
+  height: 50px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+}
+
+.cancel-btn {
+  background: #f5f5f5;
+  color: #000;
+}
+
+.submit-btn {
+  background: #000;
+  color: #fff;
+}
+
+.cancel-btn::after,
+.submit-btn::after {
+  display: none;
+}

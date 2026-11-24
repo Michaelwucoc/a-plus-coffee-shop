@@ -1,0 +1,6 @@
+<view class="payment-page">
+  <view class="payment-processing">
+    <view class="loading-spinner"></view>
+    <view class="processing-text">正在处理支付...</view>
+  </view>
+</view>
