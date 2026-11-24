@@ -1,0 +1,41 @@
+<view class="my-page">
+  <view class="user-info">
+    <view class="avatar">👤</view>
+    <view class="info">
+      <view class="nickname">{{userInfo.nickname || '未登录'}}</view>
+      <view class="phone" wx:if="{{userInfo.phone}}">{{userInfo.phone}}</view>
+    </view>
+  </view>
+
+  <view class="menu-list">
+    <view class="menu-item" bindtap="goToOrders">
+      <view class="menu-icon">📦</view>
+      <view class="menu-text">我的订单</view>
+      <view class="menu-arrow">></view>
+    </view>
+
+    <view class="menu-item" bindtap="goToCoupon">
+      <view class="menu-icon">🎫</view>
+      <view class="menu-text">我的优惠券</view>
+      <view class="menu-arrow">></view>
+    </view>
+
+    <view class="menu-item" bindtap="contactUs">
+      <view class="menu-icon">📞</view>
+      <view class="menu-text">联系我们</view>
+      <view class="menu-arrow">></view>
+    </view>
+
+    <view class="menu-item" bindtap="about">
+      <view class="menu-icon">ℹ️</view>
+      <view class="menu-text">关于</view>
+      <view class="menu-arrow">></view>
+    </view>
+  </view>
+
+  <view class="about-section">
+    <view class="about-title">APlus Café</view>
+    <view class="about-text">我们学校的咖啡馆</view>
+    <view class="version">v1.0.0</view>
+  </view>
+</view>

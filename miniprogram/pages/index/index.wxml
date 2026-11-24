@@ -1,0 +1,58 @@
+<view class="index-page">
+  <view class="header">
+    <view class="logo">A+</view>
+    <view class="title">APlus Café</view>
+    <view class="subtitle">我们学校的咖啡馆</view>
+  </view>
+
+  <view class="banner">
+    <image src="../../images/banner.jpg" mode="aspectFill" />
+  </view>
+
+  <view class="quick-actions">
+    <view class="action-btn" bindtap="goToMenu">
+      <view class="action-icon">☕</view>
+      <view class="action-label">浏览菜单</view>
+    </view>
+    <view class="action-btn" bindtap="goToCart">
+      <view class="action-icon">🛒</view>
+      <view class="action-label">购物车</view>
+    </view>
+    <view class="action-btn" bindtap="goToOrders">
+      <view class="action-icon">📦</view>
+      <view class="action-label">我的订单</view>
+    </view>
+    <view class="action-btn" bindtap="goToCoupon">
+      <view class="action-icon">🎫</view>
+      <view class="action-label">优惠券</view>
+    </view>
+  </view>
+
+  <view class="info-section">
+    <view class="section-title">热销商品</view>
+    <view class="hot-items">
+      <view wx:for="{{hotItems}}" wx:key="id" class="hot-item">
+        <view class="item-name">{{item.name}}</view>
+        <view class="item-price">¥{{item.price}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-section">
+    <view class="section-title">营业信息</view>
+    <view class="info-list">
+      <view class="info-item">
+        <view class="info-label">营业时间</view>
+        <view class="info-value">8:00 - 18:00</view>
+      </view>
+      <view class="info-item">
+        <view class="info-label">地点</view>
+        <view class="info-value">学校咖啡馆</view>
+      </view>
+      <view class="info-item">
+        <view class="info-label">电话</view>
+        <view class="info-value">咨询前台</view>
+      </view>
+    </view>
+  </view>
+</view>
