@@ -37,7 +37,7 @@ App({
   },
 
   globalData: {
-    apiBase: 'https://api.aplus-cafe.com', // 替换为实际 API 地址
+    apiBase: 'http://localhost:3000', // 开发环境，改为实际后端地址
     openid: null
   }
 });

@@ -43,10 +43,10 @@
   <!-- 商品列表 -->
   <view class="items-section">
     <view class="section-title">订单商品</view>
-    <view wx:for="{{order.items}}" wx:key="id" class="item-row">
+    <view wx:for="{{orderItems}}" wx:key="id" class="item-row">
       <view class="item-name">{{item.name}}</view>
       <view class="item-qty">x{{item.quantity}}</view>
-      <view class="item-price">¥{{(item.price * item.quantity).toFixed(2)}}</view>
+      <view class="item-price">¥{{item.itemTotal}}</view>
     </view>
   </view>
 
@@ -54,19 +54,19 @@
   <view class="price-section">
     <view class="price-row">
       <view class="label">小计</view>
-      <view class="value">¥{{order.subtotal.toFixed(2)}}</view>
+      <view class="value">¥{{subtotalFormatted}}</view>
     </view>
-    <view class="price-row" wx:if="{{order.discountAmount > 0}}">
+    <view class="price-row" wx:if="{{discountAmountFormatted > 0}}">
       <view class="label">优惠</view>
-      <view class="value negative">-¥{{order.discountAmount.toFixed(2)}}</view>
+      <view class="value negative">-¥{{discountAmountFormatted}}</view>
     </view>
-    <view class="price-row" wx:if="{{order.deliveryFee > 0}}">
+    <view class="price-row" wx:if="{{deliveryFeeFormatted > 0}}">
       <view class="label">配送费</view>
-      <view class="value">¥{{order.deliveryFee.toFixed(2)}}</view>
+      <view class="value">¥{{deliveryFeeFormatted}}</view>
     </view>
     <view class="price-row total">
       <view class="label">应付金额</view>
-      <view class="value">¥{{order.totalAmount.toFixed(2)}}</view>
+      <view class="value">¥{{totalAmountFormatted}}</view>
     </view>
   </view>
 

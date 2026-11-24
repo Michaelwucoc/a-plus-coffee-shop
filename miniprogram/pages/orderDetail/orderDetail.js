@@ -24,10 +24,20 @@ Page({
         wx.hideLoading();
         if (res.data.code === 0) {
           const order = res.data.data;
+          const orderItems = order.items.map(item => ({
+            ...item,
+            itemTotal: (item.price * item.quantity).toFixed(2)
+          }));
+
           this.setData({
             order,
+            orderItems,
             pickupCode: order.pickupCode,
-            orderStatus: order.status
+            orderStatus: order.status,
+            subtotalFormatted: order.subtotal.toFixed(2),
+            discountAmountFormatted: order.discountAmount.toFixed(2),
+            deliveryFeeFormatted: order.deliveryFee.toFixed(2),
+            totalAmountFormatted: order.totalAmount.toFixed(2)
           });
 
           // 更新状态文本

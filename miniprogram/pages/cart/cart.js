@@ -23,11 +23,17 @@ Page({
     const couponDiscount = selectedCoupon ? selectedCoupon.discount : 0;
     const total = Math.max(0, subtotal - couponDiscount);
 
+    // 预格式化价格显示
+    const cartItemsFormatted = cart.map(item => ({
+      ...item,
+      itemTotal: (item.price * item.quantity).toFixed(2)
+    }));
+
     this.setData({
-      cartItems: cart,
-      subtotal,
-      couponDiscount,
-      total,
+      cartItems: cartItemsFormatted,
+      subtotal: subtotal.toFixed(2),
+      couponDiscount: couponDiscount.toFixed(2),
+      total: total.toFixed(2),
       selectedCoupon
     });
   },

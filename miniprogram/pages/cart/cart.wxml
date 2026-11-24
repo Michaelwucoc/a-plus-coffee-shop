@@ -20,7 +20,7 @@
           <button class="qty-btn" data-id="{{item.id}}" bindtap="increaseQty">+</button>
         </view>
 
-        <view class="item-total">¥{{(item.price * item.quantity).toFixed(2)}}</view>
+        <view class="item-total">¥{{item.itemTotal}}</view>
 
         <button class="delete-btn" data-id="{{item.id}}" bindtap="removeItem">删除</button>
       </view>
@@ -44,15 +44,15 @@
     <view class="price-summary">
       <view class="summary-row">
         <view class="label">商品合计</view>
-        <view class="value">¥{{subtotal.toFixed(2)}}</view>
+        <view class="value">¥{{subtotal}}</view>
       </view>
       <view class="summary-row" wx:if="{{couponDiscount > 0}}">
         <view class="label">优惠券优惠</view>
-        <view class="value negative">-¥{{couponDiscount.toFixed(2)}}</view>
+        <view class="value negative">-¥{{couponDiscount}}</view>
       </view>
       <view class="summary-row total">
         <view class="label">合计</view>
-        <view class="value">¥{{total.toFixed(2)}}</view>
+        <view class="value">¥{{total}}</view>
       </view>
     </view>
 
