@@ -31,20 +31,43 @@ Page({
       },
       fail: () => {
         this.setData({ loading: false });
+        wx.showToast({ title: '加载订单失败', icon: 'error' });
       }
     });
   },
 
   changeTab(e) {
-    const tab = e.currentTarget.dataset.tab;
-    this.setData({ activeTab: tab });
-    this.loadOrders(tab);
+    const status = e.currentTarget.dataset.status;
+    this.setData({ activeTab: status });
+    this.loadOrders(status);
   },
 
   viewOrder(e) {
-    const orderId = e.currentTarget.dataset.order.id;
+    const order = e.currentTarget.dataset.order;
     wx.navigateTo({
-      url: `/pages/orderDetail/orderDetail?orderId=${orderId}`
+      url: `/pages/orderDetail/orderDetail?orderId=${order._id}`
     });
+  },
+
+  goToMenu() {
+    wx.switchTab({
+      url: '/pages/menu/menu'
+    });
+  },
+
+  getStatusText(status) {
+    const statusMap = {
+      'pending': '待支付',
+      'paid': '待制作',
+      'making': '制作中',
+      'ready': '待取餐',
+      'completed': '已完成',
+      'cancelled': '已取消'
+    };
+    return statusMap[status] || status;
+  },
+
+  formatDate(date) {
+    return new Date(date).toLocaleString('zh-CN').split('/').join('-');
   }
 });
