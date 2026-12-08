@@ -1,6 +1,5 @@
 const path = require('path');
 const express = require('express');
-const cors = require('cors');
 const config = require('./config');
 const { seed } = require('./seed');
 const { AppError } = require('./util');
@@ -9,17 +8,26 @@ const orders = require('./services/orders');
 seed();
 
 const app = express();
-app.set('trust proxy', true);
+if (config.production) app.set('trust proxy', 'loopback');
 app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'no-referrer');
+  next();
+});
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 app.use('/api/pay', require('./routes/pay')); // 支付回调在 json 解析之前挂载，自行处理表单
 app.use(express.json({ limit: '1mb' }));
-app.use('/api/admin', cors(), require('./routes/admin'));
+app.use('/api/admin', require('./routes/admin'));
 app.use('/api', require('./routes/app'));
 app.get('/api/health', (_req, res) => res.json({ code: 0, data: 'ok' }));
 
 const pub = path.join(__dirname, '..', 'public');
-app.use('/uploads', express.static(path.join(pub, 'uploads'), { maxAge: '30d' }));
+app.use('/uploads', express.static(config.uploadDir, { maxAge: '30d' }));
 app.use('/admin', express.static(path.join(pub, 'admin')));
 app.get('/board', (_req, res) => res.sendFile(path.join(pub, 'board.html')));
 app.get('/', (_req, res) => res.redirect('/admin/'));
@@ -40,7 +48,7 @@ setInterval(() => {
   if (n) console.log(`[sweep] 关闭超时订单 ${n} 笔`);
 }, 30 * 1000).unref();
 
-app.listen(config.port, () => {
+app.listen(config.port, config.host, () => {
   console.log(`☕ 阿普拉斯咖啡 API 已启动  http://localhost:${config.port}`);
   console.log(`   后台管理  http://localhost:${config.port}/admin/`);
   console.log(`   取餐大屏  http://localhost:${config.port}/board`);

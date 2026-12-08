@@ -1,79 +1,120 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>取餐大屏 · 阿普拉斯咖啡</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>取餐大屏 · 阿普拉斯咖啡馆</title>
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
-  body {
-    background: #2b1d14; color: #f5ecdc; overflow: hidden;
-    font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-    display: flex; flex-direction: column;
-  }
-  header { display: flex; align-items: baseline; gap: 18px; padding: 3vh 4vw 2vh; }
-  header h1 { margin: 0; font-size: 4vh; letter-spacing: 2px; }
-  header span { color: #b49b86; font-size: 2.2vh; letter-spacing: 3px; }
-  header time { margin-left: auto; font-size: 3.4vh; font-variant-numeric: tabular-nums; color: #d6c4b2; }
-  main { flex: 1; display: grid; grid-template-columns: 1fr 1.5fr; gap: 2.4vw; padding: 0 4vw 4vh; min-height: 0; }
-  section { border-radius: 3vh; padding: 3vh 2.4vw; display: flex; flex-direction: column; min-height: 0; }
-  .making { background: rgba(255,255,255,.05); }
-  .ready { background: #f5ecdc; color: #2b1d14; }
-  h2 { margin: 0 0 2.4vh; font-size: 3.4vh; display: flex; align-items: center; gap: 12px; font-weight: 600; }
-  h2 small { font-size: 2vh; opacity: .6; font-weight: 400; letter-spacing: 2px; }
-  .dot { width: 1.6vh; height: 1.6vh; border-radius: 50%; background: #c8873a; }
-  .ready .dot { background: #3f8f5b; animation: pulse 1.4s infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 1vh rgba(63,143,91,.2); } }
-  .nums { display: flex; flex-wrap: wrap; gap: 1.6vh 1.6vw; align-content: flex-start; overflow: hidden; }
-  .making .nums div { font-size: 5vh; font-weight: 600; color: #d6c4b2; min-width: 7.5vw; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
-  .ready .nums div {
-    font-size: 9vh; font-weight: 800; background: #fff; border-radius: 2vh; padding: 1vh 2vw;
-    box-shadow: 0 .6vh 2vh rgba(43,29,20,.08); letter-spacing: 2px; font-variant-numeric: tabular-nums;
-  }
-  .ready .nums div.new { animation: pop 1s ease 3; color: #c8873a; }
-  @keyframes pop { 50% { transform: scale(1.08); } }
-  .empty { opacity: .45; font-size: 2.6vh; }
-  footer { text-align: center; padding: 0 0 2.6vh; color: #8a7666; font-size: 2vh; letter-spacing: 2px; }
+:root{color-scheme:light;--page:#f5f7fa;--surface:#fff;--ink:#182230;--muted:#667085;--line:#e4e7ec;--blue:#2563eb;--blue-soft:#f0f5ff;--green:#15803d;--green-soft:#f0fdf4;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--page);color:var(--ink);font:16px/1.5 "Hiragino Sans GB","PingFang SC","Noto Sans SC","Helvetica Neue",Arial,sans-serif}h1,h2{font-family:"PT Serif",Georgia,"Songti SC",STSong,serif}h1,h2,p{margin:0}button{font:inherit}
+.header{min-height:96px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 40px;background:#fff;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:14px}.brand-mark{width:46px;height:54px;object-fit:contain}.brand-name{padding-left:16px;border-left:1px solid var(--line)}h1{font-size:21px;line-height:1.4;font-weight:650}.brand-subtitle{font-size:12px;color:var(--muted);letter-spacing:1.8px}.clock{text-align:right;font-variant-numeric:tabular-nums}.clock time{display:block;font-size:30px;font-weight:650;line-height:1.2;letter-spacing:.5px}.clock span{font-size:12px;color:var(--muted)}
+main{flex:1;display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,2.15fr);gap:24px;padding:28px 40px;min-height:0}.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px;min-width:0}.section-title{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:22px;border-bottom:1px solid var(--line)}.title-copy{display:flex;align-items:center;gap:10px}h2{font-size:22px;font-weight:650;white-space:nowrap}.title-copy span{font-size:13px;color:var(--muted)}.count{min-width:30px;height:30px;display:grid;place-items:center;padding:0 8px;border-radius:6px;background:#f2f4f7;color:#475467;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}.ready .count{background:#eaf1ff;color:var(--blue)}.section-note{margin:18px 0 20px;color:var(--muted);font-size:14px}.empty{padding:36px 0;text-align:center;color:var(--muted);font-size:15px}ul{display:grid;gap:12px;list-style:none;margin:0;padding:0}.making li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:70px;padding:12px 18px;background:var(--page);border:1px solid var(--line);border-radius:8px;font-variant-numeric:tabular-nums}.number{font-size:30px;line-height:1.2;font-weight:750;letter-spacing:.5px}.status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;white-space:nowrap}.status:before{content:"";width:6px;height:6px;border-radius:50%;background:#98a2b3}.ready ul{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}.ready li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:142px;padding:20px 12px;background:var(--blue-soft);border:1px solid #dbe7ff;border-radius:10px;color:var(--ink);font-variant-numeric:tabular-nums}.ready .number{font-size:clamp(38px,4vw,62px);font-weight:800;line-height:1.1;letter-spacing:1px}.ready .status{color:#3564b4}.ready .status:before{background:var(--blue)}.new{animation:arrive 1.2s ease-out}@keyframes arrive{from{border-color:var(--blue);box-shadow:0 0 0 4px #dbe7ff}to{border-color:#dbe7ff;box-shadow:none}}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:76px;padding:16px 40px;background:#fff;border-top:1px solid var(--line)}.pickup-note{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:550}.pickup-note:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}.connection{display:flex;align-items:center;gap:20px}.connection-state{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}.connection-state:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}.connection-state.offline{color:var(--red)}.connection-state.offline:before{background:var(--red)}#voice{min-height:36px;padding:7px 14px;background:#fff;border:1px solid #d0d5dd;border-radius:6px;color:#344054;font-size:13px;cursor:pointer}#voice[aria-pressed=true]{border-color:#b6c9ef;background:#f4f7ff;color:#175cd3}button:focus-visible{outline:3px solid #b6c9ef;outline-offset:2px}
+@media(min-width:1600px){.header{padding:24px 56px}main{padding:36px 56px;gap:32px}.footer{padding:20px 56px}.panel{padding:36px}.making li{min-height:82px}.number{font-size:36px}.ready li{min-height:168px}}
+@media(max-width:900px){.header,.footer{padding-left:24px;padding-right:24px}main{padding:20px 24px;grid-template-columns:minmax(220px,1fr) minmax(0,1.6fr);gap:16px}.panel{padding:20px}.title-copy{align-items:flex-start;flex-direction:column;gap:2px}.ready ul{grid-template-columns:1fr}.ready li{min-height:112px}.connection{gap:12px}}
+@media(max-width:600px){.header{min-height:80px;padding:16px 20px}.brand-mark{font-size:29px}.brand-name{padding-left:12px}h1{font-size:17px}.brand-subtitle{display:none}.clock time{font-size:24px}.clock span{font-size:11px}main{display:flex;flex-direction:column-reverse;padding:16px;gap:16px}.panel{padding:18px}.section-title{padding-bottom:16px}.title-copy{flex-direction:row;align-items:center;gap:8px}h2{font-size:20px}.section-note{margin:14px 0}.ready ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ready li{min-height:120px}.ready .number{font-size:42px}.making li{min-height:60px;padding:10px 14px}.number{font-size:27px}.footer{padding:16px 20px;flex-wrap:wrap;gap:12px}.pickup-note{font-size:13px}.connection{margin-left:auto}#updated{display:none}}
+@media(prefers-reduced-motion:reduce){.new{animation:none}}
 </style>
 </head>
 <body>
-  <header><h1 id="shop">阿普拉斯咖啡馆</h1><span>APLUS CAFÉ</span><time id="clock"></time></header>
+  <header class="header">
+    <div class="brand"><img class="brand-mark" src="/admin/assets/aplus-mark.svg" alt="Aplus" /><div class="brand-name"><h1 id="shop">阿普拉斯咖啡馆</h1><p class="brand-subtitle">APLUS CAFÉ · ORDER PICKUP</p></div></div>
+    <div class="clock"><time id="clock" aria-label="北京时间"></time><span id="date"></span></div>
+  </header>
   <main>
-    <section class="making"><h2><i class="dot"></i>制作中 <small>PREPARING</small></h2><div class="nums" id="making"></div></section>
-    <section class="ready"><h2><i class="dot"></i>请取餐 <small>READY FOR PICKUP</small></h2><div class="nums" id="ready"></div></section>
+    <section class="making panel" aria-labelledby="making-title">
+      <div class="section-title"><div class="title-copy"><h2 id="making-title">制作中</h2><span>Preparing</span></div><span class="count" id="making-count">0</span></div>
+      <p class="section-note">订单正在制作，请留意取餐叫号</p>
+      <p class="empty" id="making-empty">正在连接…</p>
+      <ul id="making"></ul>
+    </section>
+    <section class="ready panel" aria-labelledby="ready-title">
+      <div class="section-title"><div class="title-copy"><h2 id="ready-title">请取餐</h2><span>Ready for pickup</span></div><span class="count" id="ready-count">0</span></div>
+      <p class="section-note">饮品已完成，请凭取餐号前往柜台取餐</p>
+      <p class="empty" id="ready-empty">正在连接…</p>
+      <ul id="ready"></ul>
+    </section>
   </main>
-  <footer>请凭取餐号到柜台取餐 · Please pick up with your order number</footer>
+  <footer class="footer">
+    <p class="pickup-note">取餐时请出示订单页面或告知取餐号</p>
+    <div class="connection"><span id="updated"></span><span class="connection-state" id="state" role="status">正在连接</span><button id="voice" type="button" aria-pressed="false">开启语音叫号</button></div>
+  </footer>
 <script>
-  let prevReady = null;
-  const $ = (id) => document.getElementById(id);
-  function speak(text) {
-    try {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'zh-CN'; u.rate = 0.9;
-      speechSynthesis.speak(u);
-    } catch (e) { /* ignore */ }
+  const get = (id) => document.getElementById(id);
+  const timeFormatter = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hour12: false });
+  const dateFormatter = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', weekday: 'long' });
+  let last = {};
+  let loading = false;
+  let voice = false;
+  function say(text) {
+    if (!voice || !window.speechSynthesis) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    utterance.rate = 0.9;
+    window.speechSynthesis.speak(utterance);
   }
-  function render(el, list, fresh) {
-    el.innerHTML = list.length
-      ? list.map((n) => `<div class="${fresh.has(n) ? 'new' : ''}">${n}</div>`).join('')
-      : '<span class="empty">暂无</span>';
+  get('voice').hidden = !window.speechSynthesis;
+  get('voice').addEventListener('click', () => {
+    voice = !voice;
+    get('voice').setAttribute('aria-pressed', String(voice));
+    get('voice').textContent = voice ? '关闭语音叫号' : '开启语音叫号';
+    if (voice) say('语音叫号已开启');
+    else window.speechSynthesis.cancel();
+  });
+  function createOrder(number, ready, isNew) {
+    const cell = document.createElement('li');
+    const code = document.createElement('span');
+    const status = document.createElement('span');
+    code.className = 'number';
+    code.textContent = number;
+    status.className = 'status';
+    status.textContent = ready ? '待取餐' : '制作中';
+    cell.append(code, status);
+    if (isNew) cell.classList.add('new');
+    return cell;
+  }
+  function render(id, numbers) {
+    const previous = last[id];
+    if (previous && previous.join(',') === numbers.join(',')) return;
+    get(`${id}-count`).textContent = numbers.length;
+    get(`${id}-empty`).textContent = id === 'ready' ? '暂无待取餐订单' : '暂无制作中的订单';
+    get(`${id}-empty`).hidden = Boolean(numbers.length);
+    get(id).replaceChildren(...numbers.map((number) => {
+      const isNew = id === 'ready' && previous && !previous.includes(number);
+      if (isNew) say(`请 ${number.split('').join(' ')} 号顾客取餐`);
+      return createOrder(number, id === 'ready', isNew);
+    }));
+    last[id] = numbers;
   }
   async function load() {
+    if (loading) return;
+    loading = true;
     try {
-      const res = await fetch('/api/board');
-      const { data } = await res.json();
-      $('shop').textContent = data.shop;
-      const fresh = new Set(prevReady ? data.ready.filter((n) => !prevReady.has(n)) : []);
-      render($('making'), data.making, new Set());
-      render($('ready'), data.ready.slice().reverse(), fresh);
-      fresh.forEach((n) => speak(`请 ${n.split('').join(' ')} 号顾客取餐`));
-      prevReady = new Set(data.ready);
-    } catch (e) { /* 网络抖动时保持上一屏 */ }
+      const response = await fetch('/api/board', { signal: AbortSignal.timeout(3500) });
+      const { data } = await response.json();
+      if (!response.ok || !data) throw new Error('无法读取订单');
+      get('shop').textContent = data.shop;
+      render('ready', data.ready.slice().reverse());
+      render('making', data.making);
+      get('state').textContent = '实时更新';
+      get('state').classList.remove('offline');
+      get('updated').textContent = `更新于 ${timeFormatter.format(new Date())}`;
+    } catch {
+      get('state').textContent = '连接中断，正在重试';
+      get('state').classList.add('offline');
+    } finally {
+      loading = false;
+    }
   }
-  function tick() { $('clock').textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); }
-  load(); tick();
-  setInterval(load, 4000); setInterval(tick, 10000);
+  function tick() {
+    const now = new Date();
+    get('clock').textContent = timeFormatter.format(now);
+    get('date').textContent = dateFormatter.format(now);
+  }
+  load();
+  tick();
+  setInterval(load, 4000);
+  setInterval(tick, 10000);
 </script>
 </body>
 </html>

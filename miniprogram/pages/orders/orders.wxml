@@ -1,0 +1,40 @@
+<view class="flow-page">
+  <view class="flow-heading">{{ui.heading}}</view>
+  <view class="flow-segments">
+    <button wx:for="{{tabs}}" wx:key="key" class="flow-segment {{tab === item.key ? 'is-selected' : ''}}" aria-role="tab" aria-selected="{{tab === item.key}}" data-tab="{{item.key}}" bindtap="chooseTab">{{item.label}}</button>
+  </view>
+
+  <view wx:if="{{error}}" class="flow-panel flow-state">
+    <view>{{error}}</view>
+    <button class="flow-button flow-outline" bindtap="retry">{{ui.retry}}</button>
+  </view>
+  <view wx:elif="{{loading && !list.length}}" class="flow-panel flow-state">{{ui.loading}}</view>
+  <view wx:elif="{{!list.length}}" class="flow-panel flow-state">
+    <view>{{empty}}</view>
+    <button wx:if="{{tab !== 'done'}}" class="flow-button flow-filled" bindtap="openMenu">{{ui.menu}}</button>
+  </view>
+
+  <navigator wx:for="{{list}}" wx:key="id" class="flow-panel order-card" hover-class="flow-pressed" url="/pages/order-detail/order-detail?id={{item.id}}">
+    <view class="flow-row">
+      <view class="flow-meta">{{item.createdShort}}</view>
+      <view class="flow-badge {{item.badge}}">{{item.statusText}}</view>
+    </view>
+    <view wx:if="{{item.status === 'pending'}}" class="order-due">
+      <text class="flow-meta">{{item.payByClock ? ui.payBy + ' ' + item.payByClock + ' ' + ui.paySuffix : ''}}</text>
+      <button class="flow-button flow-filled order-pay" data-id="{{item.id}}" catchtap="openPayment">{{ui.pay}}</button>
+    </view>
+    <view wx:if="{{item.activePickup && item.pickupNo}}" class="order-pickup">
+      <text class="flow-meta">{{ui.pickup}}</text>
+      <text class="order-pickup-number">{{item.pickupNo}}</text>
+    </view>
+    <view wx:for="{{item.items}}" wx:for-item="drink" wx:key="lineKey" class="flow-row order-item">
+      <view class="flow-grow">{{drink.name}}</view>
+      <text class="flow-meta">×{{drink.qty}}</text>
+    </view>
+    <view class="flow-row flow-divider order-footer">
+      <text class="flow-meta">{{item.itemCount}} {{ui.items}}</text>
+      <text class="flow-amount">¥{{item.totalText}}</text>
+    </view>
+  </navigator>
+  <button wx:if="{{more && !error}}" class="flow-button flow-outline flow-wide" bindtap="loadMore" loading="{{loading}}" disabled="{{loading}}">{{ui.more}}</button>
+</view>

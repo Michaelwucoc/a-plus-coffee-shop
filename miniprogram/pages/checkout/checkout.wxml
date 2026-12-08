@@ -1,0 +1,100 @@
+<view class="shell checkout {{quote && !orderId ? 'checkout--with-total' : ''}}">
+  <view class="checkout-header">
+    <view class="title">{{ui.heading}}</view>
+    <view class="pickup"><text class="pickup-tag">{{ui.pickup}}</text><text wx:if="{{shop.displayName}}" class="muted">{{shop.displayName}}</text></view>
+  </view>
+
+  <view wx:if="{{orderId}}" class="message">
+    <view class="message-title">{{ui.created}}</view>
+    <view wx:if="{{error}}" class="message-detail">{{error}}</view>
+    <view wx:if="{{notice}}" class="message-detail">{{notice}}</view>
+    <button class="btn btn--filled" hover-class="is-pressed" bindtap="openPayment">{{orderPending ? ui.pay : ui.order}}</button>
+  </view>
+  <view wx:elif="{{uncertain}}" class="message checkout-notice">
+    <view class="message-title">{{ui.previous}}</view>
+    <view class="message-detail">{{error}}</view>
+    <button class="btn btn--filled" hover-class="is-pressed" loading="{{submitting}}" disabled="{{submitting}}" bindtap="retrySubmission">{{ui.retry}}</button>
+    <button class="btn btn--text" hover-class="is-pressed" bindtap="openOrders">{{ui.order}}</button>
+  </view>
+  <view wx:elif="{{!items.length}}" class="message">
+    <view class="message-title">{{ui.empty}}</view>
+    <button class="btn btn--filled" hover-class="is-pressed" bindtap="openMenu">{{ui.browse}}</button>
+  </view>
+  <block wx:else>
+    <view wx:if="{{shopError || (shop && !shop.isOpen)}}" class="message checkout-notice">
+      <view class="message-title">{{shopError ? ui.unavailable : shop.status}}</view>
+      <view wx:if="{{shopError}}" class="message-detail">{{shopError}}</view>
+      <view wx:if="{{shop.reason}}" class="message-detail">{{shop.reason}}</view>
+      <view wx:if="{{shop.businessHours}}" class="message-detail">{{ui.hours}} {{shop.businessHours}}</view>
+      <view wx:if="{{shop.nextText}}" class="message-detail">{{shop.nextText}}</view>
+      <button wx:if="{{!uncertain}}" class="btn btn--text btn--small" hover-class="is-pressed" disabled="{{loading || submitting}}" bindtap="refresh">{{ui.refresh}}</button>
+    </view>
+    <view wx:if="{{error}}" class="message checkout-notice">
+      <view class="message-title">{{uncertain ? ui.review : ui.checkoutError}}</view>
+      <view class="message-detail">{{error}}</view>
+      <button wx:if="{{uncertain}}" class="btn btn--outlined" hover-class="is-pressed" bindtap="openOrders">{{ui.order}}</button>
+      <button wx:else class="btn btn--outlined" hover-class="is-pressed" disabled="{{loading || submitting}}" bindtap="refresh">{{ui.recheck}}</button>
+    </view>
+    <view wx:if="{{notice}}" class="message checkout-notice"><view class="message-detail">{{notice}}</view></view>
+
+    <view class="checkout-section">
+      <view class="section-heading">
+        <text class="section-title">{{ui.items}}</text>
+        <text wx:if="{{!quote}}" class="muted">{{loading ? ui.checking : ui.cartPrice}}</text>
+      </view>
+      <view wx:for="{{items}}" wx:key="key" class="order-line">
+        <image wx:if="{{item.image}}" class="thumb line-photo" src="{{item.image}}" mode="aspectFill" aria-hidden="true" data-url="{{item.image}}" binderror="imageFailed" />
+        <view class="line-main">
+          <view class="line-name">{{item.name}}</view>
+          <view wx:if="{{item.spec}}" class="line-spec">{{item.spec}}</view>
+          <view class="line-bottom">
+            <text class="line-amount money">¥{{item.amount}}</text>
+            <button wx:if="{{item.qty > 1}}" class="btn btn--text btn--small line-remove" hover-class="is-pressed" disabled="{{submitting || uncertain}}" aria-label="{{ui.remove}} {{item.name}}" data-index="{{index}}" data-delta="{{0}}" bindtap="setQuantity">{{ui.remove}}</button>
+          </view>
+        </view>
+        <view class="quantity">
+          <button class="icon-button quantity-button" hover-class="is-pressed" disabled="{{submitting || uncertain}}" aria-label="{{ui.decrease}} {{item.name}} {{ui.qty}}" data-index="{{index}}" data-delta="{{-1}}" bindtap="setQuantity">−</button>
+          <text class="quantity-number money">{{item.qty}}</text>
+          <button class="icon-button quantity-button quantity-add" hover-class="is-pressed" disabled="{{item.qty >= 99 || submitting || uncertain}}" aria-label="{{ui.increase}} {{item.name}} {{ui.qty}}" data-index="{{index}}" data-delta="{{1}}" bindtap="setQuantity">+</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{quote}}" class="checkout-section coupon-section">
+      <view class="section-heading"><text class="section-title">{{ui.coupons}}</text></view>
+      <radio-group wx:if="{{quote.coupons.length}}" class="coupons" bindchange="chooseCoupon">
+        <label wx:for="{{quote.coupons}}" wx:key="id" class="coupon-choice {{item.id === quote.couponId ? 'coupon-selected' : ''}}">
+          <radio value="{{item.id}}" checked="{{item.id === quote.couponId}}" disabled="{{!item.usable || loading || submitting}}" color="#3a2a22" />
+          <view class="coupon-copy">
+            <view>{{item.name}}</view>
+            <view class="coupon-detail muted">{{item.detail}}</view>
+          </view>
+        </label>
+        <label class="coupon-choice {{quote.couponId === 0 ? 'coupon-selected' : ''}}">
+          <radio value="0" checked="{{quote.couponId === 0}}" disabled="{{loading || submitting}}" color="#3a2a22" />
+          <text>{{ui.noCoupon}}</text>
+        </label>
+      </radio-group>
+      <view wx:else class="coupon-empty muted">{{ui.noCoupons}}</view>
+    </view>
+
+    <view class="checkout-section remark-section">
+      <view class="section-heading"><text class="section-title">{{ui.note}}</text><text class="muted">{{ui.optional}}</text></view>
+      <textarea class="field remark" placeholder="{{ui.addNote}}" aria-label="{{ui.note}}" maxlength="100" auto-height="true" cursor-spacing="24" value="{{remark}}" disabled="{{submitting || uncertain}}" bindinput="updateRemark" />
+    </view>
+
+    <view wx:if="{{quote}}" class="checkout-section totals">
+      <view class="total-row"><text class="muted">{{ui.subtotal}}</text><text class="money">¥{{quote.subtotalText}}</text></view>
+      <view class="total-row"><text class="muted">{{ui.discount}}</text><text class="money discount">−¥{{quote.discountText}}</text></view>
+      <view wx:if="{{quote.total <= 0}}" class="total-warning muted">{{ui.nonzero}}</view>
+    </view>
+  </block>
+</view>
+
+<view wx:if="{{quote && !orderId}}" class="bottom-bar">
+  <view>
+    <view class="bottom-value money">¥{{quote.totalText}}</view>
+    <view class="bottom-label">{{ui.due}}</view>
+  </view>
+  <button class="btn btn--filled btn--large submit-button" hover-class="is-pressed" loading="{{submitting}}" disabled="{{loading || submitting || !shop.isOpen || quote.total <= 0}}" bindtap="submit">{{submitting ? ui.submitting : ui.submit}}</button>
+</view>

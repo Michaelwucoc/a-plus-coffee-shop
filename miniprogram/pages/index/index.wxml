@@ -1,0 +1,125 @@
+<view class="home">
+  <view class="hero">
+    <view class="hero-ring" aria-hidden="true"></view>
+    <view class="hero-ring hero-ring--inner" aria-hidden="true"></view>
+    <view class="hero-top">
+      <text class="hero-eyebrow">{{ui.pickup}}</text>
+      <button class="btn hero-lang" hover-class="is-pressed" bindtap="toggleLanguage" aria-label="{{lang === 'en' ? '切换到中文' : 'Switch to English'}}">{{lang === 'en' ? '中文' : 'EN'}}</button>
+    </view>
+    <view class="hero-body">
+      <view class="hero-copy">
+        <view class="hero-name">{{shop.displayName || (lang === 'en' ? 'Aplus Café' : '阿普拉斯咖啡馆')}}</view>
+        <view wx:if="{{shop.name && shop.nameEn && shop.name !== shop.nameEn}}" class="hero-alt">{{lang === 'en' ? shop.name : shop.nameEn}}</view>
+        <view wx:if="{{shop.slogan}}" class="hero-slogan">{{shop.slogan}}</view>
+      </view>
+      <view class="hero-badge" aria-hidden="true"><image src="/assets/aplus-mark.png" mode="aspectFit" /></view>
+    </view>
+    <view class="hero-status">
+      <view class="hero-state {{shop.isOpen && !error ? 'is-open' : ''}}">
+        <view class="hero-dot"></view>
+        <text>{{error ? ui.unavailable : (shop ? shop.status : ui.checking)}}</text>
+      </view>
+      <text wx:if="{{shop.businessHours && !error}}" class="hero-hours">{{ui.hours}} {{shop.businessHours}}</text>
+    </view>
+    <view wx:if="{{shop && !error}}" class="hero-notes">
+      <view wx:if="{{shop.queue > 0 && shop.isOpen}}">{{shop.queue}} {{ui.queue}}</view>
+      <view wx:if="{{shop.reason}}">{{shop.reason}}</view>
+      <view wx:if="{{shop.nextText}}">{{shop.nextText}}</view>
+      <view wx:if="{{!shop.reason && shop.modeText}}">{{shop.modeText}}</view>
+    </view>
+    <view wx:if="{{error}}" class="hero-error"><text>{{error}}</text><button class="btn hero-retry" hover-class="is-pressed" bindtap="loadShop">{{ui.reload}}</button></view>
+    <button class="btn btn--accent btn--large btn--wide hero-cta" hover-class="is-pressed" bindtap="openMenu"><view class="hero-shine" aria-hidden="true"></view>{{shop.isOpen && !error ? ui.order : ui.browse}}<text class="hero-arrow">→</text></button>
+  </view>
+
+  <view wx:if="{{current}}" class="current {{current.status === 'ready' ? 'current--ready' : ''}} {{current.pending ? 'current--due' : ''}}" hover-class="is-pressed" bindtap="openCurrent" aria-role="button">
+    <view class="current-copy">
+      <view class="current-label"><text>{{ui.current}}</text><text class="current-state">{{current.statusText}}</text></view>
+      <view wx:if="{{current.pickupNo && !current.pending}}" class="current-number">{{current.pickupNo}}</view>
+      <view wx:else class="current-number">¥{{current.total}}</view>
+    </view>
+    <view class="current-action">{{current.pending ? ui.pay : ui.view}}<text class="current-chevron">›</text></view>
+  </view>
+
+  <view class="quick">
+    <view class="quick-item" hover-class="is-pressed" bindtap="openCoupons" aria-role="button">
+      <view class="quick-icon quick-icon--coupon" aria-hidden="true">¥</view>
+      <view class="quick-copy"><view class="quick-title">{{ui.coupons}}</view><view class="quick-hint">{{ui.couponsHint}}</view></view>
+    </view>
+    <view class="quick-item" hover-class="is-pressed" bindtap="openOrders" aria-role="button">
+      <view class="quick-icon quick-icon--orders" aria-hidden="true">≡</view>
+      <view class="quick-copy"><view class="quick-title">{{ui.orders}}</view><view class="quick-hint">{{ui.ordersHint}}</view></view>
+    </view>
+    <view wx:if="{{shop.phone}}" class="quick-item" hover-class="is-pressed" bindtap="callShop" aria-role="button">
+      <view class="quick-icon quick-icon--call" aria-hidden="true">☏</view>
+      <view class="quick-copy"><view class="quick-title">{{ui.contact}}</view><view class="quick-hint">{{ui.contactHint}}</view></view>
+    </view>
+  </view>
+
+  <view wx:if="{{featured.length}}" class="section">
+    <view class="section-head">
+      <view><view class="section-name">{{ui.featured}}</view><view class="section-hint">{{ui.featuredHint}}</view></view>
+      <text class="section-more" hover-class="is-pressed" bindtap="openMenu">{{ui.all}} ›</text>
+    </view>
+    <scroll-view class="picks" scroll-x="true" enhanced="true" show-scrollbar="{{false}}">
+      <view class="picks-track">
+        <view wx:for="{{featured}}" wx:key="id" class="pick {{item.soldOut ? 'is-soldout' : ''}}" style="animation-delay: {{index * 60}}ms" hover-class="is-pressed" data-id="{{item.id}}" data-category="{{item.categoryId}}" bindtap="openDrink" aria-role="button" aria-label="{{item.label}} ¥{{item.amount}}">
+          <view class="pick-photo">
+            <image wx:if="{{item.image}}" class="thumb" src="{{item.image}}" mode="aspectFill" lazy-load="true" data-url="{{item.image}}" binderror="imageFailed" />
+            <view wx:else class="pick-placeholder"><text>{{item.initial}}</text></view>
+            <text wx:if="{{item.soldOut}}" class="pick-badge pick-badge--out">{{ui.soldOut}}</text>
+            <text wx:elif="{{item.tag}}" class="pick-badge">{{item.tag}}</text>
+          </view>
+          <view class="pick-name">{{item.label}}</view>
+          <view wx:if="{{item.subtitle}}" class="pick-sub">{{item.subtitle}}</view>
+          <view class="pick-foot"><text class="pick-price money"><text class="pick-unit">¥</text>{{item.amount}}</text><view class="pick-add" aria-hidden="true">+</view></view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view wx:if="{{categories.length > 1}}" class="section">
+    <view class="section-head"><view class="section-name">{{ui.categories}}</view></view>
+    <view class="cats">
+      <view wx:for="{{categories}}" wx:key="id" class="cat cat--{{item.tone}}" hover-class="is-pressed" data-id="{{item.id}}" bindtap="openCategory" aria-role="button">
+        <view class="cat-copy">
+          <view class="cat-name">{{item.label}}</view>
+          <view class="cat-count">{{item.count}} {{ui.items}}</view>
+        </view>
+        <image wx:if="{{item.image}}" class="thumb cat-photo" src="{{item.image}}" mode="aspectFill" lazy-load="true" aria-hidden="true" data-url="{{item.image}}" binderror="imageFailed" />
+        <view wx:else class="cat-mark" aria-hidden="true">{{item.initial}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{popular.length}}" class="section">
+    <view class="section-head"><view><view class="section-name">{{ui.popular}}</view><view class="section-hint">{{ui.popularHint}}</view></view></view>
+    <view class="rank-card">
+      <view wx:for="{{popular}}" wx:key="id" class="rank" hover-class="rank--pressed" data-id="{{item.id}}" data-category="{{item.categoryId}}" bindtap="openDrink" aria-role="button">
+        <view class="rank-no rank-no--{{item.rank}}">{{item.rank}}</view>
+        <image wx:if="{{item.image}}" class="thumb rank-photo" src="{{item.image}}" mode="aspectFill" lazy-load="true" aria-hidden="true" data-url="{{item.image}}" binderror="imageFailed" />
+        <view class="rank-copy">
+          <view class="rank-name">{{item.label}}</view>
+          <view class="rank-meta">{{ui.sold}} {{item.sold}}<text wx:if="{{item.subtitle}}"> · {{item.subtitle}}</text></view>
+        </view>
+        <text class="rank-price money">¥{{item.amount}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{shop.notice}}" class="info-card notice">
+    <view class="info-title"><view class="notice-mark" aria-hidden="true"></view>{{ui.notice}}</view>
+    <view class="notice-copy">{{shop.notice}}</view>
+  </view>
+
+  <view wx:if="{{shop.address || shop.phone}}" class="info-card">
+    <view class="info-title">{{ui.store}}</view>
+    <view wx:if="{{shop.address}}" class="info-row" hover-class="info-row--pressed" bindtap="copyAddress" aria-role="button">
+      <view class="info-main"><view class="info-label">{{ui.address}}</view><view class="info-value">{{shop.address}}</view></view>
+      <text class="info-action">{{ui.copy}}</text>
+    </view>
+    <view wx:if="{{shop.phone}}" class="info-row" hover-class="info-row--pressed" bindtap="callShop" aria-role="button">
+      <view class="info-main"><view class="info-label">{{ui.phone}}</view><view class="info-value money">{{shop.phone}}</view></view>
+      <text class="info-action">{{ui.call}}</text>
+    </view>
+  </view>
+</view>

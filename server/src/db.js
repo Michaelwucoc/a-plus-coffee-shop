@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS products (
   options TEXT DEFAULT '[]',           -- 规格组，见 services/pricing.js
   status TEXT DEFAULT 'on',            -- on | soldout | off
   sort INTEGER DEFAULT 0,
+  featured INTEGER DEFAULT 0,          -- 首页推荐
   sold INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now','localtime'))
 );
@@ -99,6 +100,30 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 
+CREATE TABLE IF NOT EXISTS refund_attempts (
+  order_id INTEGER PRIMARY KEY REFERENCES orders(id),
+  state TEXT NOT NULL CHECK (state IN ('pending', 'uncertain')),
+  created_at TEXT DEFAULT (datetime('now','localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS pickup_notifications (
+  order_id INTEGER PRIMARY KEY REFERENCES orders(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  openid TEXT NOT NULL,
+  appid TEXT NOT NULL,
+  template_id TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'bound' CHECK (state IN ('bound','sending','accepted','failed','unknown','skipped')),
+  result_code TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS checkout_requests (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  request_id TEXT NOT NULL,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  PRIMARY KEY (user_id, request_id)
+);
+
 CREATE TABLE IF NOT EXISTS order_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id),
@@ -124,12 +149,22 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT
 );
 
+CREATE TABLE IF NOT EXISTS shop_hours (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  mode TEXT NOT NULL CHECK (mode IN ('auto', 'paused', 'open')),
+  days TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS admins (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL
 );
 `);
+
+// Columns added after the first release; CREATE TABLE IF NOT EXISTS leaves older databases without them.
+const productColumns = db.prepare('PRAGMA table_info(products)').all().map((c) => c.name);
+if (!productColumns.includes('featured')) db.exec('ALTER TABLE products ADD COLUMN featured INTEGER DEFAULT 0');
 
 const SETTING_DEFAULTS = {
   shop_name: '阿普拉斯咖啡馆',

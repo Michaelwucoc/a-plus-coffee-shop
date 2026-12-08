@@ -1,0 +1,57 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/menu/menu",
+    "pages/orders/orders",
+    "pages/me/me",
+    "pages/checkout/checkout",
+    "pages/order-detail/order-detail",
+    "pages/payment/payment",
+    "pages/coupons/coupons",
+    "pages/staff/staff"
+  ],
+  "resizable": true,
+  "window": {
+    "pageOrientation": "auto",
+    "navigationBarTitleText": "阿普拉斯咖啡馆",
+    "navigationBarBackgroundColor": "#f6f1ea",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f6f1ea",
+    "backgroundTextStyle": "dark",
+    "backgroundColorTop": "#f6f1ea",
+    "backgroundColorBottom": "#f6f1ea"
+  },
+  "tabBar": {
+    "color": "#a39689",
+    "selectedColor": "#3a2a22",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/tabs/home.png",
+        "selectedIconPath": "assets/tabs/home-active.png"
+      },
+      {
+        "pagePath": "pages/menu/menu",
+        "text": "点单",
+        "iconPath": "assets/tabs/menu.png",
+        "selectedIconPath": "assets/tabs/menu-active.png"
+      },
+      {
+        "pagePath": "pages/orders/orders",
+        "text": "订单",
+        "iconPath": "assets/tabs/orders.png",
+        "selectedIconPath": "assets/tabs/orders-active.png"
+      },
+      {
+        "pagePath": "pages/me/me",
+        "text": "我的",
+        "iconPath": "assets/tabs/me.png",
+        "selectedIconPath": "assets/tabs/me-active.png"
+      }
+    ]
+  },
+  "style": "v2"
+}

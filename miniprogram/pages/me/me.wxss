@@ -1,0 +1,25 @@
+@import '../orders/flow.wxss';
+
+.member-phone { margin-top: 5px; }
+.member-form { margin-top: 12px; }
+.member-phone-label { margin-top: 10px; }
+.member-links { padding: 0 14px; }
+.flow-page .member-link {
+  width: 100%;
+  min-height: 55px;
+  padding: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 0;
+  text-align: left;
+  color: var(--ink);
+  font-size: 15px;
+}
+.flow-page .member-link + .member-link { border-top: 1px solid var(--line); }
+.member-profile { padding: 18px; }
+.member-profile .flow-title { font-size: 19px; }
+.flow-page .member-link { min-height: 54px; font-weight: 600; }
+.flow-page .member-link + .member-link { border-top: 1px solid var(--line); }
+.flow-page .member-link::after { border: 0; }
+.member-links .flow-meta { font-weight: 500; }

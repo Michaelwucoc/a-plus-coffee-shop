@@ -1,0 +1,15 @@
+@import '../orders/flow.wxss';
+
+.pay-summary { padding: 22px 18px; text-align: center; background: linear-gradient(155deg, #4b362a, #2f2219); color: var(--on-brand); box-shadow: 0 12px 28px rgba(47, 34, 25, .22); }
+.pay-summary .flow-meta { color: rgba(251, 245, 236, .66); }
+.pay-amount { margin: 6px 0 10px; font: 750 44px/1.1 var(--font-number); font-variant-numeric: tabular-nums; }
+.pay-section { margin-bottom: 12px; }
+.pay-methods { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-methods .pay-selected { border-color: var(--brand); background: var(--brand); color: var(--on-brand); }
+.flow-page .pay-spaced { margin-top: 14px; }
+.pay-notice { margin: 8px 0; }
+.pay-qr { display: block; width: 200px; height: 200px; max-width: 100%; margin: 14px auto; box-sizing: border-box; padding: 12px; border-radius: var(--radius); background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.pay-result { text-align: center; }
+.pay-result .flow-actions { justify-content: center; }
+.pay-pickup-label { margin-top: 16px; color: var(--ink-3); font-size: 13px; }
+.pay-pickup { animation: pop-in .55s cubic-bezier(.3, 1.4, .5, 1) .15s both; color: var(--success); font: 750 52px/1.1 var(--font-number); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

@@ -1,0 +1,72 @@
+<view class="flow-page">
+  <view class="flow-heading">{{ui.heading}}</view>
+  <view wx:if="{{loading}}" class="flow-panel flow-state">{{ui.loading}}</view>
+
+  <view wx:if="{{error}}" class="flow-panel flow-state">
+    <view>{{error}}</view>
+    <button class="flow-button flow-outline" bindtap="load">{{ui.retry}}</button>
+    <button class="flow-button" bindtap="openOrder">{{ui.order}}</button>
+  </view>
+
+  <view wx:if="{{order && order.status !== 'pending'}}" class="flow-panel pay-result">
+    <view class="flow-title">{{paid ? ui.paid : order.statusText}}</view>
+    <block wx:if="{{paid && order.pickupNo}}">
+      <view class="pay-pickup-label">{{ui.pickup}}</view>
+      <view class="pay-pickup">{{order.pickupNo}}</view>
+      <view>{{order.statusText}}</view>
+    </block>
+    <view wx:if="{{order.status === 'cancelled' && order.payType && order.payType !== 'mock'}}" class="flow-meta pay-notice">{{ui.cancelled}}</view>
+    <view class="flow-actions">
+      <button class="flow-button flow-filled" bindtap="openOrder">{{ui.order}}</button>
+      <button wx:if="{{order.status === 'cancelled' && order.payType && order.payType !== 'mock'}}" class="flow-button flow-outline" bindtap="load" disabled="{{loading}}">{{ui.refresh}}</button>
+    </view>
+  </view>
+
+  <block wx:elif="{{order && !loading && !error}}">
+    <view class="flow-panel pay-summary">
+      <view class="flow-meta">{{ui.total}}</view>
+      <view class="pay-amount">¥{{order.totalText}}</view>
+      <view wx:if="{{order.expireAt}}" class="flow-meta">{{ui.payBy}} {{order.expireAt}} {{ui.paySuffix}}</view>
+    </view>
+
+    <view wx:if="{{methods.length}}" class="flow-panel">
+      <view class="flow-title pay-section">{{ui.methods}}</view>
+      <view class="pay-methods">
+        <button wx:for="{{methods}}" wx:key="type" class="flow-button flow-outline {{type === item.type ? 'pay-selected' : ''}}" aria-pressed="{{type === item.type}}" data-type="{{item.type}}" bindtap="selectMethod" disabled="{{busy}}">{{item.name}}</button>
+      </view>
+      <button wx:if="{{!mode || paymentError}}" class="flow-button flow-filled flow-wide pay-spaced" bindtap="createPayment" loading="{{busy && !mode}}" disabled="{{busy}}">{{paymentError ? ui.reopen : (type === 'mock' ? ui.prepare : ui.open)}}</button>
+      <view wx:if="{{paymentError}}" class="flow-meta pay-notice">{{paymentError}}</view>
+    </view>
+    <view wx:else class="flow-panel flow-state">
+      <view>{{ui.unavailable}}</view>
+      <button class="flow-button flow-outline" bindtap="load">{{ui.reload}}</button>
+    </view>
+
+    <view wx:if="{{mode === 'qrcode'}}" class="flow-panel">
+      <view class="flow-title">{{ui.qr}}</view>
+      <image wx:if="{{qrPath && !qrError}}" class="pay-qr" src="{{qrPath}}" mode="aspectFit" aria-label="{{ui.qrLabel}}" binderror="qrFailed" />
+      <view wx:elif="{{busy}}" class="flow-meta pay-notice">{{ui.loadingQr}}</view>
+      <view wx:if="{{qrError}}" class="flow-meta pay-notice">{{qrError}}</view>
+      <view class="flow-meta">{{ui.qrHelp}}</view>
+      <view class="flow-actions">
+        <button wx:if="{{qrPath && !qrError}}" class="flow-button flow-outline" bindtap="saveCode" disabled="{{busy}}">{{ui.save}}</button>
+        <button wx:if="{{canCopy}}" class="flow-button flow-outline" bindtap="copyLink" disabled="{{busy}}">{{ui.copy}}</button>
+        <button wx:if="{{qrError}}" class="flow-button flow-outline" bindtap="createPayment" loading="{{busy}}" disabled="{{busy}}">{{ui.reloadQr}}</button>
+      </view>
+      <view wx:if="{{saveError}}" class="flow-meta pay-notice">{{saveError}}</view>
+    </view>
+
+    <view wx:elif="{{mode === 'mock'}}" class="flow-panel">
+      <view class="flow-title">{{ui.mock}}</view>
+      <view class="flow-meta pay-notice">{{ui.mockHelp}}</view>
+      <button class="flow-button flow-filled flow-wide pay-spaced" bindtap="mockPay" loading="{{busy}}" disabled="{{busy}}">{{ui.confirmMock}}</button>
+    </view>
+  </block>
+
+  <view wx:if="{{order && order.status === 'pending' && !loading}}" class="flow-panel">
+    <view class="flow-title">{{ui.waiting}}</view>
+    <view class="flow-meta pay-notice">{{ui.waitingHelp}}</view>
+    <view wx:if="{{checkError}}" class="flow-meta pay-notice">{{checkError}}</view>
+    <button class="flow-button flow-outline flow-wide pay-spaced" bindtap="check" loading="{{checking}}" disabled="{{checking || busy}}">{{ui.check}}</button>
+  </view>
+</view>

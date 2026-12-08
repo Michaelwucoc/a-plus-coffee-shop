@@ -1,0 +1,35 @@
+<view class="flow-page">
+  <view class="flow-heading">{{ui.heading}}</view>
+  <view class="flow-segments">
+    <button wx:for="{{tabs}}" wx:key="key" class="flow-segment {{tab === item.key ? 'is-selected' : ''}}" aria-role="tab" aria-selected="{{tab === item.key}}" data-tab="{{item.key}}" bindtap="chooseTab" disabled="{{!!action}}">{{item.label}}</button>
+  </view>
+  <view class="flow-panel coupon-redeem">
+    <label class="flow-label" for="coupon-code">{{ui.code}}</label>
+    <view class="coupon-form">
+      <input id="coupon-code" class="flow-input" value="{{code}}" maxlength="80" placeholder="{{ui.enter}}" confirm-type="done" bindinput="changeCode" bindconfirm="redeem" disabled="{{!!action}}" />
+      <button class="flow-button flow-filled" bindtap="redeem" loading="{{action === 'redeem'}}" disabled="{{!!action}}">{{ui.redeem}}</button>
+    </view>
+  </view>
+  <view wx:if="{{actionError || feedback}}" class="flow-panel flow-state">{{actionError || feedback}}</view>
+  <view wx:if="{{error}}" class="flow-panel flow-state">
+    <view>{{error}}</view>
+    <button class="flow-button flow-outline" bindtap="load">{{ui.retry}}</button>
+  </view>
+  <view wx:elif="{{loading && !list.length}}" class="flow-panel flow-state">{{ui.loading}}</view>
+  <view wx:elif="{{!list.length}}" class="flow-panel flow-state">{{tab === 'mine' ? ui.emptyMine : ui.emptyCenter}}</view>
+
+  <view wx:for="{{list}}" wx:key="id" class="flow-panel coupon-ticket {{item.active ? '' : 'coupon-inactive'}}">
+    <view class="coupon-value">{{item.valueText}}</view>
+    <view class="coupon-main">
+      <view class="flow-title coupon-name">{{item.name}}</view>
+      <view class="flow-meta">{{item.rules}}</view>
+      <view wx:if="{{item.description}}" class="flow-meta">{{item.description}}</view>
+      <view class="coupon-stub flow-row">
+        <view class="flow-grow flow-meta">{{item.validity}}</view>
+        <button wx:if="{{item.active && tab === 'center'}}" class="flow-button flow-filled" data-id="{{item.id}}" bindtap="claim" loading="{{action === item.id}}" disabled="{{!!action}}">{{ui.claim}}</button>
+        <button wx:elif="{{item.active}}" class="flow-button flow-outline" bindtap="openMenu">{{ui.order}}</button>
+        <view wx:else class="flow-badge">{{item.badge}}</view>
+      </view>
+    </view>
+  </view>
+</view>

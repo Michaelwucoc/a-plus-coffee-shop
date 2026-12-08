@@ -1,0 +1,106 @@
+<view class="menu lang-{{lang}}">
+  <view class="menu-head">
+    <view class="head-row">
+      <view class="head-copy">
+        <view class="menu-title">{{t.title}}</view>
+        <view wx:if="{{shop || shopError}}" class="availability">
+          <view class="pill {{shop.isOpen ? 'pill--open' : 'pill--warn'}}"><view class="status-dot"></view><text>{{shopError ? t.unknown : (shop.isOpen ? t.open : t.closed)}}</text></view>
+          <text wx:if="{{shop.nextText}}" class="schedule">{{shop.nextText}}</text>
+          <button wx:if="{{shopError || (shop && !shop.isOpen)}}" class="btn btn--text btn--small" bindtap="loadShop">{{t.retry}}</button>
+        </view>
+      </view>
+      <button class="btn lang-button" hover-class="is-pressed" bindtap="toggleLanguage">{{t.language}}</button>
+    </view>
+    <view wx:if="{{categories.length && !error}}" class="search">
+      <view class="search-icon" aria-hidden="true"></view>
+      <input class="field search-input" maxlength="40" confirm-type="search" placeholder="{{t.search}}" placeholder-class="search-placeholder" aria-label="{{t.search}}" value="{{query}}" bindinput="search" />
+      <button wx:if="{{query}}" class="btn btn--text btn--small" bindtap="clearSearch">{{t.clear}}</button>
+    </view>
+  </view>
+
+  <view wx:if="{{error}}" class="menu-message"><view class="section-title">{{t.failed}}</view><view wx:if="{{lang === 'zh'}}" class="muted">{{error}}</view><button class="btn btn--outlined" bindtap="refresh">{{t.retry}}</button></view>
+  <view wx:elif="{{loading && !categories.length}}" class="menu-message muted">{{t.loading}}</view>
+  <view wx:elif="{{!categories.length}}" class="menu-message"><view class="section-title">{{t.empty}}</view><button class="btn btn--outlined" bindtap="refresh">{{t.retry}}</button></view>
+  <view wx:else class="catalog">
+    <scroll-view class="rail" scroll-y="true" enhanced="true" show-scrollbar="{{false}}">
+      <button wx:for="{{categories}}" wx:key="id" class="btn rail-tab {{activeId === item.id && !searching ? 'selected' : ''}}" aria-pressed="{{activeId === item.id && !searching}}" data-id="{{item.id}}" bindtap="selectCategory"><text class="rail-label">{{item.label}}</text></button>
+    </scroll-view>
+    <scroll-view class="drinks {{cartCount ? 'has-cart' : ''}}" scroll-y="{{!option && !bag}}" enhanced="true" show-scrollbar="{{false}}" scroll-top="{{scrollTop}}" scroll-into-view="{{focusId}}" scroll-with-animation="{{!!focusId}}" bindscroll="onListScroll">
+      <view class="menu-heading">
+        <view class="category-title">{{category ? category.label : t.results}}</view>
+        <text wx:if="{{category.note}}" class="category-note">{{category.note}}</text>
+      </view>
+      <view wx:if="{{!products.length}}" class="menu-message"><view>{{t.noMatches}}</view><button class="btn btn--text" bindtap="clearSearch">{{t.back}}</button></view>
+      <view class="drink-grid">
+        <view wx:for="{{products}}" wx:for-item="product" wx:key="id" id="drink-{{product.id}}" class="drink {{product.soldOut ? 'is-soldout' : ''}} {{focusId === 'drink-' + product.id ? 'is-focus' : ''}}" style="animation-delay: {{index < 10 ? index * 45 : 450}}ms">
+          <image wx:if="{{product.image}}" class="thumb drink-photo" src="{{product.image}}" mode="aspectFill" lazy-load="true" aria-hidden="true" data-url="{{product.image}}" binderror="imageFailed" />
+          <view class="drink-body">
+            <view class="drink-name">{{product.label}}</view>
+            <view wx:if="{{product.subtitle}}" class="drink-subtitle">{{product.subtitle}}</view>
+            <view wx:if="{{product.description}}" class="drink-desc">{{product.description}}</view>
+            <view wx:if="{{product.displayTags.length}}" class="drink-tags"><text wx:for="{{product.displayTags}}" wx:for-item="tag" wx:key="*this" class="drink-tag">{{tag}}</text></view>
+            <view class="drink-foot">
+              <text class="price money"><text class="price-unit">¥</text>{{product.amount}}</text>
+              <text wx:if="{{product.soldOut}}" class="soldout">{{t.soldOut}}</text>
+              <button wx:elif="{{shop.isOpen}}" class="btn add-button {{product.options.length ? '' : 'add-one'}}" hover-class="is-pressed" disabled="{{loading}}" aria-label="{{product.options.length ? t.choose : t.add}} {{product.label}}" data-id="{{product.id}}" bindtap="selectProduct">{{product.options.length ? t.choose : '+'}}</button>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view wx:if="{{cartCount}}" class="cart-bar {{cartBump ? 'bump-a' : 'bump-b'}}">
+    <button class="btn bag-trigger" hover-class="is-pressed" aria-expanded="{{bag}}" bindtap="openBag">
+      <view class="bag-icon" aria-hidden="true"><view class="bag-handle"></view><text class="bag-count">{{cartCount}}</text></view>
+      <view class="bag-caption"><view class="bag-label">{{t.bag}}</view><view class="cart-price money">¥{{cartAmount}}</view></view>
+    </button>
+    <button class="btn checkout-button" hover-class="is-pressed" disabled="{{loading || error || !shop.isOpen}}" bindtap="openCheckout">{{t.checkout}}</button>
+  </view>
+</view>
+
+<view wx:if="{{option || bag}}" class="overlay">
+  <view class="scrim" wx:if="{{option}}" bindtap="closeOptions"></view><view class="scrim" wx:else bindtap="closeBag"></view>
+  <view wx:if="{{option}}" class="sheet" aria-role="dialog" aria-label="{{t.choose}}">
+    <view class="sheet-grip" aria-hidden="true"></view>
+    <view class="sheet-head">
+      <view class="sheet-product">
+        <image wx:if="{{option.image}}" class="thumb sheet-photo" src="{{option.image}}" mode="aspectFill" aria-hidden="true" data-url="{{option.image}}" binderror="imageFailed" />
+        <view class="sheet-copy"><view class="sheet-title">{{option.label}}</view><view wx:if="{{option.subtitle}}" class="sheet-sub">{{option.subtitle}}</view><view class="sheet-live-price money">¥{{option.amount}}</view></view>
+      </view>
+      <button class="btn sheet-close" aria-label="{{t.close}}" bindtap="closeOptions">×</button>
+    </view>
+    <scroll-view class="sheet-scroll" scroll-y="true">
+      <view wx:for="{{option.groups}}" wx:for-item="group" wx:key="index" class="option-group">
+        <view class="group-label">{{group.label}}<text class="hint">{{group.hint}}</text></view>
+        <view class="option-chips"><button wx:for="{{group.items}}" wx:for-item="choice" wx:key="index" class="chip {{choice.checked ? 'is-selected' : ''}}" aria-pressed="{{choice.checked}}" data-group-index="{{group.index}}" data-item-index="{{choice.index}}" bindtap="chooseOption">{{choice.label}}<text wx:if="{{choice.extra}}" class="chip-extra money">{{choice.extra}}</text></button></view>
+      </view>
+    </scroll-view>
+    <view class="sheet-foot"><view><view class="hint">{{t.total}}</view><text class="sheet-price money">¥{{option.amount}}</text></view><button class="btn checkout-button" hover-class="is-pressed" disabled="{{!option.complete || !shop.isOpen}}" bindtap="confirmOptions">{{t.confirm}}</button></view>
+  </view>
+  <view wx:else class="sheet" aria-role="dialog" aria-label="{{t.bag}}">
+    <view class="sheet-grip" aria-hidden="true"></view>
+    <view class="sheet-head">
+      <view class="sheet-title">{{t.bag}}<text class="sheet-count">{{cartCount}}</text></view>
+      <view class="bag-actions">
+        <button class="btn btn--text btn--small" bindtap="clearBag">{{t.clearBag}}</button>
+        <button class="btn sheet-close" aria-label="{{t.close}}" bindtap="closeBag">×</button>
+      </view>
+    </view>
+    <scroll-view class="sheet-scroll" scroll-y="true"><view wx:for="{{lines}}" wx:key="key" class="bag-line">
+      <image wx:if="{{item.image}}" class="thumb line-photo" src="{{item.image}}" mode="aspectFill" aria-hidden="true" data-url="{{item.image}}" binderror="imageFailed" />
+      <view class="bag-copy">
+        <view class="line-name">{{item.label}}</view>
+        <view wx:if="{{item.detail}}" class="hint">{{item.detail}}</view>
+        <view wx:if="{{!item.available && !loading}}" class="soldout">{{t.unavailable}}</view>
+        <text class="line-price money">¥{{item.amount}}</text>
+      </view>
+      <view class="stepper">
+        <button class="btn step" hover-class="is-pressed" aria-label="{{t.decrease}} {{item.label}}" data-key="{{item.key}}" data-delta="-1" bindtap="changeQty">−</button>
+        <text class="step-qty money">{{item.qty}}</text>
+        <button class="btn step step--add" hover-class="is-pressed" disabled="{{loading || !shop.isOpen || !item.available || item.qty >= 99}}" aria-label="{{t.increase}} {{item.label}}" data-key="{{item.key}}" data-delta="1" bindtap="changeQty">+</button>
+      </view>
+    </view></scroll-view>
+    <view class="sheet-foot"><view><view class="hint">{{t.total}}</view><text class="sheet-price money">¥{{cartAmount}}</text></view><button class="btn checkout-button" hover-class="is-pressed" disabled="{{loading || error || !shop.isOpen}}" bindtap="openCheckout">{{t.checkout}}</button></view>
+  </view>
+</view>

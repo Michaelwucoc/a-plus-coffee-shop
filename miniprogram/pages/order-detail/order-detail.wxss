@@ -1,0 +1,30 @@
+@import '../orders/flow.wxss';
+
+.receipt-status { position: relative; overflow: hidden; padding: 20px 18px; }
+.receipt-status .flow-title { font-size: 18px; }
+.receipt-ready { background: linear-gradient(155deg, #367d55, #24603f); color: #f1faf4; animation: fade-up .42s cubic-bezier(.2, .8, .2, 1) both, glow 2.4s ease-in-out .5s infinite; }
+.receipt-ready .pickup-number { animation: pop-in .55s cubic-bezier(.3, 1.4, .5, 1) .15s both; }
+.receipt-ready .flow-meta, .receipt-ready .pickup-caption { color: rgba(241, 250, 244, .8); }
+.receipt-ready .pickup-number { color: #fff; }
+.receipt-ready .flow-button.flow-outline { background: rgba(255, 255, 255, .14); border-color: transparent; color: #fff; }
+.pickup-caption { color: var(--ink-2); font-size: 13px; }
+.pickup-label { margin-top: 16px; }
+.pickup-number {
+  display: block;
+  max-width: 100%;
+  margin: 4px 0 8px;
+  color: var(--ink);
+  font: 750 56px/1 var(--font-number);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+.receipt-note { margin-top: 10px; }
+.receipt-item { margin-top: 12px; align-items: flex-start; }
+.receipt-totals { margin-top: 14px; padding-top: 8px; }
+.receipt-line { margin: 6px 0; align-items: baseline; }
+.receipt-total { color: var(--ink); font-size: 22px; line-height: 1.2; }
+.receipt-info-title { margin-bottom: 10px; }
+.receipt-key { flex-shrink: 0; }
+.receipt-value { text-align: right; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; min-width: 0; }
+.receipt-photo { width: 44px; height: 44px; border-radius: 12px; }

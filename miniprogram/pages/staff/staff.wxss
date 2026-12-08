@@ -1,0 +1,12 @@
+@import '../orders/flow.wxss';
+
+.staff-verify { display: flex; align-items: center; gap: 6px; }
+.staff-verify .flow-input { flex: 1; min-width: 0; }
+.staff-verify .flow-button { flex: 0 0 auto; }
+.staff-shop .flow-meta { margin-top: 3px; }
+.staff-tab-count { margin-left: 6px; padding: 0 7px; border-radius: 999px; background: rgba(58, 42, 34, .08); font-size: 12px; font-variant-numeric: tabular-nums; }
+.staff-order-header { align-items: flex-start; }
+.staff-pickup { color: var(--ink); font: 750 34px/1.1 var(--font-number); font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.staff-item { margin-top: 10px; }
+.staff-remark { margin-top: 9px; padding: 6px 8px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; background: var(--warn-soft); color: #7a3f0c; font-weight: 500; }
+.staff-order-footer { margin-top: 12px; padding-top: 8px; }

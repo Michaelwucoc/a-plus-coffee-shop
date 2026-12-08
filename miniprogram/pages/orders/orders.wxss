@@ -1,0 +1,12 @@
+@import './flow.wxss';
+
+.order-card { display: block; margin-bottom: 12px; }
+.order-pickup { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 2px; }
+.order-pickup-number { color: var(--ink); font: 750 28px/1.1 var(--font-number); font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.order-due { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 2px; padding: 8px 8px 8px 12px; border-radius: var(--radius-sm); background: var(--warn-soft); }
+.order-due .flow-meta { color: var(--warn); font-weight: 600; }
+.flow-page .order-pay { flex: none; min-height: 32px; padding: 4px 16px; background: var(--warn); color: #fff; font-size: 13px; }
+.order-item { margin-top: 8px; color: var(--ink-2); font-size: 13.5px; }
+.order-footer { padding-top: 12px; margin-top: 12px; }
+.order-footer .flow-amount { font-size: 17px; }
+.order-card:nth-of-type(n+6) { animation-delay: .2s; }

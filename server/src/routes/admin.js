@@ -12,6 +12,7 @@ const pricing = require('../services/pricing');
 const coupons = require('../services/coupons');
 const orders = require('../services/orders');
 const epay = require('../services/epay');
+const shopHours = require('../services/hours');
 
 const r = express.Router();
 
@@ -56,9 +57,9 @@ r.get('/dashboard', (_req, res) => {
   const ready = db.prepare("SELECT COUNT(*) n FROM orders WHERE status = 'ready'").get().n;
   const newUsers = db.prepare("SELECT COUNT(*) n FROM users WHERE date(created_at) = date('now','localtime')").get().n;
   const trend = db.prepare(`SELECT date(paid_at) d, COUNT(*) orders, SUM(total) revenue FROM orders
-    WHERE ${PAID} AND date(paid_at) >= date('now','localtime','-13 day') GROUP BY d ORDER BY d`).all();
+    WHERE ${PAID} AND date(paid_at) >= date('now','localtime','-29 day') GROUP BY d ORDER BY d`).all();
   const days = [];
-  for (let i = 13; i >= 0; i--) {
+  for (let i = 29; i >= 0; i--) {
     const d = now(-i * 86400000).slice(0, 10);
     const hit = trend.find((t) => t.d === d);
     days.push({ date: d, orders: hit ? hit.orders : 0, revenue: hit ? hit.revenue : 0 });
@@ -68,7 +69,13 @@ r.get('/dashboard', (_req, res) => {
     GROUP BY oi.name ORDER BY qty DESC LIMIT 8`).all();
   const hours = db.prepare(`SELECT CAST(strftime('%H', paid_at) AS INTEGER) h, COUNT(*) n FROM orders
     WHERE ${PAID} AND date(paid_at) >= date('now','localtime','-6 day') GROUP BY h`).all();
-  ok(res, { today, yesterday, pending, ready, newUsers, days, top, hours, isOpen: settings.get('is_open') === '1' });
+  const payMix = db.prepare(`SELECT COALESCE(pay_type, 'unknown') type, COUNT(*) orders, SUM(total) revenue FROM orders
+    WHERE ${PAID} AND date(paid_at) >= date('now','localtime','-29 day') GROUP BY type ORDER BY revenue DESC`).all();
+  const customers = db.prepare(`SELECT COUNT(DISTINCT user_id) buyers,
+      COUNT(DISTINCT CASE WHEN first_paid >= date('now','localtime','-29 day') THEN user_id END) newBuyers
+    FROM (SELECT user_id, MIN(date(paid_at)) first_paid, MAX(date(paid_at)) last_paid FROM orders WHERE ${PAID} GROUP BY user_id)
+    WHERE last_paid >= date('now','localtime','-29 day')`).get();
+  ok(res, { today, yesterday, pending, ready, newUsers, days, top, hours, payMix, customers, ...shopHours.shopStatus() });
 });
 
 /* ---------------- 分类 ---------------- */
@@ -86,7 +93,8 @@ r.post('/categories', (req, res) => {
 r.put('/categories/:id', (req, res) => {
   const { name, name_en = '', note = '', sort = 0 } = req.body || {};
   if (!name) fail('请填写分类名称');
-  db.prepare('UPDATE categories SET name = ?, name_en = ?, note = ?, sort = ? WHERE id = ?').run(name, name_en, note, toInt(sort), toInt(req.params.id));
+  const { changes } = db.prepare('UPDATE categories SET name = ?, name_en = ?, note = ?, sort = ? WHERE id = ?').run(name, name_en, note, toInt(sort), toInt(req.params.id));
+  if (!changes) fail('分类不存在或已被删除', 404);
   ok(res, true);
 });
 r.delete('/categories/:id', (req, res) => {
@@ -116,24 +124,58 @@ function productFields(b) {
   return [
     toInt(b.categoryId), String(b.name).trim(), String(b.nameEn || '').trim(), String(b.description || ''), price,
     String(b.image || ''), JSON.stringify(tags), JSON.stringify(pricing.normalizeOptions(b.options)),
-    ['on', 'soldout', 'off'].includes(b.status) ? b.status : 'on', toInt(b.sort),
+    ['on', 'soldout', 'off'].includes(b.status) ? b.status : 'on', toInt(b.sort), b.featured ? 1 : 0,
   ];
 }
 
 r.post('/products', (req, res) => {
-  const id = db.prepare(`INSERT INTO products(category_id, name, name_en, description, price, image, tags, options, status, sort)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`).run(...productFields(req.body || {})).lastInsertRowid;
+  const id = db.prepare(`INSERT INTO products(category_id, name, name_en, description, price, image, tags, options, status, sort, featured)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(...productFields(req.body || {})).lastInsertRowid;
   ok(res, { id });
 });
 r.put('/products/:id', (req, res) => {
-  db.prepare(`UPDATE products SET category_id = ?, name = ?, name_en = ?, description = ?, price = ?, image = ?, tags = ?,
-    options = ?, status = ?, sort = ? WHERE id = ?`).run(...productFields(req.body || {}), toInt(req.params.id));
+  const run = db.prepare(`UPDATE products SET category_id = ?, name = ?, name_en = ?, description = ?, price = ?, image = ?, tags = ?,
+    options = ?, status = ?, sort = ?, featured = ? WHERE id = ?`).run(...productFields(req.body || {}), toInt(req.params.id));
+  if (!run.changes) fail('商品不存在或已被删除', 404);
   ok(res, true);
 });
 r.patch('/products/:id/status', (req, res) => {
   const { status } = req.body || {};
   if (!['on', 'soldout', 'off'].includes(status)) fail('状态不正确');
-  db.prepare('UPDATE products SET status = ? WHERE id = ?').run(status, toInt(req.params.id));
+  const { changes } = db.prepare('UPDATE products SET status = ? WHERE id = ?').run(status, toInt(req.params.id));
+  if (!changes) fail('商品不存在或已被删除', 404);
+  ok(res, true);
+});
+// Quick edits from the product list: any of price (分), status, featured, category.
+r.patch('/products/:id', (req, res) => {
+  const b = req.body || {};
+  const sets = [];
+  const args = [];
+  if (b.price !== undefined) {
+    const price = Math.round(Number(b.price));
+    if (!(price > 0)) fail('价格必须大于 0');
+    sets.push('price = ?'); args.push(price);
+  }
+  if (b.status !== undefined) {
+    if (!['on', 'soldout', 'off'].includes(b.status)) fail('状态不正确');
+    sets.push('status = ?'); args.push(b.status);
+  }
+  if (b.featured !== undefined) { sets.push('featured = ?'); args.push(b.featured ? 1 : 0); }
+  if (b.categoryId !== undefined) {
+    if (!db.prepare('SELECT id FROM categories WHERE id = ?').get(toInt(b.categoryId))) fail('请选择分类');
+    sets.push('category_id = ?'); args.push(toInt(b.categoryId));
+  }
+  if (!sets.length) fail('没有要修改的内容');
+  const { changes } = db.prepare(`UPDATE products SET ${sets.join(', ')} WHERE id = ?`).run(...args, toInt(req.params.id));
+  if (!changes) fail('商品不存在或已被删除', 404);
+  ok(res, pricing.publicProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(toInt(req.params.id))));
+});
+// Saves a new order for the given ids (e.g. one category after drag-and-drop).
+r.post('/products/reorder', (req, res) => {
+  const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids.map(toInt).filter((id) => id > 0) : [];
+  if (!ids.length || ids.length > 500) fail('排序数据不正确');
+  const update = db.prepare('UPDATE products SET sort = ? WHERE id = ?');
+  db.transaction(() => ids.forEach((id, index) => update.run((index + 1) * 10, id)))();
   ok(res, true);
 });
 r.delete('/products/:id', (req, res) => {
@@ -144,43 +186,89 @@ r.delete('/products/:id', (req, res) => {
 /* ---------------- 图片上传 ---------------- */
 
 fs.mkdirSync(config.uploadDir, { recursive: true });
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: config.uploadDir,
-    filename: (_req, file, cb) => {
-      const ext = (path.extname(file.originalname) || '.jpg').toLowerCase();
-      cb(null, `${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`);
-    },
-  }),
-  limits: { fileSize: 3 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => cb(null, /^image\/(png|jpe?g|webp|gif)$/.test(file.mimetype)),
-});
-r.post('/upload', upload.single('file'), (req, res) => {
-  if (!req.file) fail('请上传 3MB 以内的图片（png/jpg/webp）');
-  ok(res, { url: `${config.publicUrl}/uploads/${req.file.filename}` });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 1 } });
+
+function imageExtension(buffer) {
+  if (buffer.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'png';
+  if (buffer.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))) return 'jpg';
+  if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
+
+r.post('/upload', upload.single('file'), async (req, res) => {
+  const ext = req.file && imageExtension(req.file.buffer);
+  if (!ext) fail('请上传 3MB 以内的 PNG、JPG 或 WebP 图片');
+  const filename = `${Date.now()}_${crypto.randomBytes(8).toString('hex')}.${ext}`;
+  await fs.promises.writeFile(path.join(config.uploadDir, filename), req.file.buffer, { flag: 'wx' });
+  ok(res, { url: `${config.publicUrl}/uploads/${filename}` });
 });
 
 /* ---------------- 订单 ---------------- */
 
-r.get('/orders', (req, res) => {
+const PAID_STATES = "('paid','making','ready','completed')";
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function orderFilter(query) {
   const where = [];
   const args = [];
-  const { status, keyword, date } = req.query;
+  const { status, keyword, date } = query;
   if (status && status !== 'all') {
     if (status === 'todo') where.push("status IN ('paid','making')");
-    else { where.push('status = ?'); args.push(status); }
+    else { where.push('status = ?'); args.push(String(status)); }
   }
   if (keyword) {
+    const kw = String(keyword).trim();
     where.push('(order_no LIKE ? OR pickup_no = ? OR user_id IN (SELECT id FROM users WHERE phone LIKE ? OR nickname LIKE ?))');
-    args.push(`%${keyword}%`, String(keyword).toUpperCase(), `%${keyword}%`, `%${keyword}%`);
+    args.push(`%${kw}%`, kw.toUpperCase(), `%${kw}%`, `%${kw}%`);
   }
-  if (date) { where.push('date(created_at) = ?'); args.push(date); }
-  const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  // `date` is kept for older clients; `from`/`to` are inclusive order dates.
+  const from = DAY.test(query.from || '') ? query.from : DAY.test(date || '') ? date : '';
+  const to = DAY.test(query.to || '') ? query.to : DAY.test(date || '') ? date : '';
+  if (from && to && from > to) fail('开始日期不能晚于结束日期');
+  if (from) { where.push('date(created_at) >= ?'); args.push(from); }
+  if (to) { where.push('date(created_at) <= ?'); args.push(to); }
+  return { w: where.length ? `WHERE ${where.join(' AND ')}` : '', args };
+}
+
+r.get('/orders', (req, res) => {
+  const { w, args } = orderFilter(req.query);
   const page = Math.max(1, toInt(req.query.page, 1));
   const size = Math.min(100, Math.max(1, toInt(req.query.size, 20)));
   const total = db.prepare(`SELECT COUNT(*) n FROM orders ${w}`).get(...args).n;
+  const paid = db.prepare(`SELECT COUNT(*) orders, COALESCE(SUM(total),0) revenue, COALESCE(SUM(discount),0) discount
+    FROM orders ${w ? `${w} AND` : 'WHERE'} status IN ${PAID_STATES}`).get(...args);
   const rows = db.prepare(`SELECT * FROM orders ${w} ORDER BY id DESC LIMIT ? OFFSET ?`).all(...args, size, (page - 1) * size);
-  ok(res, { total, list: rows.map((o) => orders.view(o, { withUser: true })) });
+  ok(res, { total, paid, list: rows.map((o) => orders.view(o, { withUser: true })) });
+});
+
+const EXPORT_LIMIT = 10000;
+const csvCell = (value) => {
+  let text = value === null || value === undefined ? '' : String(value);
+  // Keep spreadsheet apps from evaluating customer-entered text as formulas.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+const yuanText = (fen) => (Number(fen || 0) / 100).toFixed(2);
+
+r.get('/orders/export', (req, res) => {
+  const { w, args } = orderFilter(req.query);
+  const total = db.prepare(`SELECT COUNT(*) n FROM orders ${w}`).get(...args).n;
+  if (total > EXPORT_LIMIT) fail(`符合条件的订单有 ${total} 单，请缩小日期范围后再导出（单次最多 ${EXPORT_LIMIT} 单）`);
+  const rows = db.prepare(`SELECT * FROM orders ${w} ORDER BY id`).all(...args);
+  const header = ['订单号', '取餐号', '状态', '下单时间', '支付时间', '顾客ID', '昵称', '手机', '商品', '小计', '优惠', '实付', '优惠券', '支付方式', '支付流水号', '备注', '取消原因', '退款时间'];
+  const lines = [header.map(csvCell).join(',')];
+  for (const row of rows) {
+    const o = orders.view(row, { withUser: true });
+    lines.push([
+      o.orderNo, o.pickupNo, o.statusText, o.createdAt, o.paidAt, o.user?.id, o.user?.nickname, o.user?.phone,
+      o.items.map((i) => `${i.name}${i.spec ? `(${i.spec})` : ''}×${i.qty}`).join('；'),
+      yuanText(o.subtotal), yuanText(o.discount), yuanText(o.total), o.couponName, o.payType, o.tradeNo, o.remark, o.cancelReason, o.refundedAt,
+    ].map(csvCell).join(','));
+  }
+  const stamp = now().slice(0, 10);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="orders-${stamp}.csv"`);
+  res.send(`\ufeff${lines.join('\r\n')}\r\n`);
 });
 
 r.get('/orders/:id', (req, res) => {
@@ -198,18 +286,39 @@ r.post('/orders/:id/cancel', (req, res) => {
   ok(res, orders.view(orders.cancel(toInt(req.params.id), (req.body || {}).reason || '商家取消')));
 });
 
-/** 退款：已配置易支付时调用退款接口；manual=true 表示已线下退款，仅改状态 */
+const finishRefund = db.transaction((id) => {
+  const order = orders.markRefunded(id);
+  db.prepare('DELETE FROM refund_attempts WHERE order_id = ?').run(id);
+  return order;
+}).immediate;
+
+const startRefund = db.transaction((id, manual) => {
+  const order = orders.get(id);
+  if (!order) fail('订单不存在', 404);
+  if (!['paid', 'making', 'ready', 'completed'].includes(order.status)) fail('该订单不可退款');
+  const attempt = db.prepare(`SELECT state, created_at > datetime('now','localtime','-2 minutes') AS recent
+    FROM refund_attempts WHERE order_id = ?`).get(id);
+  if (attempt?.state === 'pending' && attempt.recent) fail('退款处理中，请稍后查看', 409);
+  if (manual || order.pay_type === 'mock') return { completed: finishRefund(id) };
+  if (attempt) fail('上次退款结果待核对。请在支付平台确认实际退款后，再登记为已退款。', 409);
+  if (!config.epay.configured) fail('未配置易支付，请在原渠道退款后登记');
+  db.prepare("INSERT INTO refund_attempts (order_id, state) VALUES (?, 'pending')").run(id);
+  return { order };
+}).immediate;
+
 r.post('/orders/:id/refund', async (req, res) => {
-  const o = orders.get(toInt(req.params.id));
-  if (!o) fail('订单不存在', 404);
-  if (!['paid', 'making', 'ready', 'completed'].includes(o.status)) fail('该订单不可退款');
-  const manual = Boolean((req.body || {}).manual);
-  if (!manual && o.pay_type !== 'mock') {
-    if (!config.epay.configured) fail('未配置易支付，请选择“已线下退款”');
-    const result = await epay.refund(o);
-    if (!result.ok) fail(`退款失败：${result.msg || '支付平台未返回成功'}`);
+  const id = toInt(req.params.id);
+  const { completed, order } = startRefund(id, req.body?.manual === true);
+  if (completed) return ok(res, orders.view(completed));
+  let result;
+  try {
+    result = await epay.refund(order);
+  } catch {
+    // The payment provider may have received the request before the connection failed.
   }
-  ok(res, orders.view(orders.markRefunded(o.id)));
+  if (result?.ok) return ok(res, orders.view(finishRefund(id)));
+  db.prepare("UPDATE refund_attempts SET state = 'uncertain' WHERE order_id = ?").run(id);
+  fail('支付平台未确认退款结果。请到支付平台核对，确认实际退款后再登记。', 502);
 });
 
 /** 手动向易支付查单补单 */
@@ -239,6 +348,7 @@ function couponFields(b) {
   if (type === 'cash' && !(value > 0)) fail('减免金额必须大于 0');
   if (type === 'discount' && !(value >= 10 && value <= 99)) fail('折扣请填写 10~99（如 85 表示 8.5 折）');
   const code = String(b.code || '').trim() || null;
+  if (code && code.length > 80) fail('兑换码最多 80 个字符');
   return [
     String(b.name).trim(), type, value, Math.max(0, toInt(b.maxOff)), Math.max(0, toInt(b.minAmount)),
     Math.max(0, toInt(b.total)), Math.max(0, toInt(b.perUser, 1)), Math.max(0, toInt(b.validDays, 7)),
@@ -261,8 +371,9 @@ r.post('/coupons', (req, res) => {
 r.put('/coupons/:id', (req, res) => {
   const f = couponFields(req.body || {});
   assertCodeUnique(f[11], toInt(req.params.id));
-  db.prepare(`UPDATE coupons SET name=?, type=?, value=?, max_off=?, min_amount=?, total=?, per_user=?, valid_days=?, start_at=?,
+  const run = db.prepare(`UPDATE coupons SET name=?, type=?, value=?, max_off=?, min_amount=?, total=?, per_user=?, valid_days=?, start_at=?,
     end_at=?, claimable=?, code=?, description=?, active=? WHERE id = ?`).run(...f, toInt(req.params.id));
+  if (!run.changes) fail('优惠券不存在或已被删除', 404);
   ok(res, true);
 });
 r.delete('/coupons/:id', (req, res) => {
@@ -275,17 +386,36 @@ r.delete('/coupons/:id', (req, res) => {
   db.prepare('DELETE FROM coupons WHERE id = ?').run(id);
   ok(res, { deleted: true });
 });
-/** 定向发券：userIds 为空数组则发给全部用户 */
+/** 定向发券：按顾客 ID 或手机号发放；发给全部顾客必须显式传 all: true */
 r.post('/coupons/:id/gift', (req, res) => {
   const id = toInt(req.params.id);
-  let { userIds } = req.body || {};
-  if (!Array.isArray(userIds) || userIds.length === 0) userIds = db.prepare('SELECT id FROM users').all().map((u) => u.id);
+  const b = req.body || {};
+  if (!db.prepare('SELECT id FROM coupons WHERE id = ?').get(id)) fail('优惠券不存在', 404);
+  let userIds;
+  const unknown = [];
+  if (b.all === true) {
+    userIds = db.prepare('SELECT id FROM users').all().map((u) => u.id);
+  } else {
+    const ids = new Set();
+    for (const raw of Array.isArray(b.userIds) ? b.userIds : []) {
+      const uid = toInt(raw);
+      if (uid > 0 && db.prepare('SELECT id FROM users WHERE id = ?').get(uid)) ids.add(uid);
+      else unknown.push(String(raw));
+    }
+    for (const raw of Array.isArray(b.phones) ? b.phones : []) {
+      const user = db.prepare('SELECT id FROM users WHERE phone = ?').get(String(raw).trim());
+      if (user) ids.add(user.id); else unknown.push(String(raw));
+    }
+    userIds = [...ids];
+    if (!userIds.length) fail(unknown.length ? `没有找到这些顾客：${unknown.slice(0, 5).join('、')}` : '请填写顾客 ID 或手机号');
+  }
+  if (userIds.length > 5000) fail('单次最多发放 5000 位顾客');
   let success = 0;
   const errors = [];
   for (const uid of userIds) {
-    try { coupons.grant(toInt(uid), id, 'gift', { ignoreLimit: true }); success++; } catch (e) { errors.push(e.message); }
+    try { coupons.grant(uid, id, 'gift', { ignoreLimit: true }); success++; } catch (e) { errors.push(e.message); }
   }
-  ok(res, { success, failed: userIds.length - success, reason: errors[0] || '' });
+  ok(res, { success, failed: userIds.length - success, reason: errors[0] || '', unknown });
 });
 
 /* ---------------- 用户 ---------------- */
@@ -315,9 +445,16 @@ function listUsers(w, args, page, size) {
 
 r.patch('/users/:id/role', (req, res) => {
   const role = (req.body || {}).role === 'staff' ? 'staff' : 'customer';
-  db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, toInt(req.params.id));
+  const { changes } = db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, toInt(req.params.id));
+  if (!changes) fail('顾客不存在', 404);
   ok(res, true);
 });
+
+/* ---------------- 营业时间 ---------------- */
+
+r.get('/hours', (_req, res) => ok(res, shopHours.get()));
+r.put('/hours', (req, res) => ok(res, shopHours.save(req.body)));
+r.post('/hours/toggle', (req, res) => ok(res, shopHours.setManualMode(req.body?.mode)));
 
 /* ---------------- 设置 ---------------- */
 

@@ -79,7 +79,7 @@ function expiryFor(coupon) {
 function grant(userId, couponId, source = 'claim', { ignoreLimit = false } = {}) {
   return db.transaction(() => {
     const c = db.prepare('SELECT * FROM coupons WHERE id = ?').get(couponId);
-    if (!c || !c.active) fail('优惠券不存在或已停用');
+    if (!c || !c.active || (source === 'claim' && !c.claimable)) fail('优惠券不可领取');
     const t = now();
     if (c.start_at && c.start_at > t) fail('活动尚未开始');
     if (c.end_at && c.end_at < t) fail('优惠券已过期');
@@ -102,7 +102,7 @@ function claimCenter(userId) {
       AND (c.start_at IS NULL OR c.start_at <= ?) AND (c.end_at IS NULL OR c.end_at >= ?)
     ORDER BY c.id DESC`).all(userId, t, t);
   return rows.map((c) => ({
-    ...publicCoupon(c),
+    ...publicCoupon({ ...c, code: undefined }),
     claimed: c.mine,
     canClaim: (c.per_user === 0 || c.mine < c.per_user) && (c.total === 0 || c.issued < c.total),
     soldOut: c.total > 0 && c.issued >= c.total,

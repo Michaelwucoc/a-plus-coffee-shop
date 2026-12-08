@@ -1,0 +1,16 @@
+@import '../orders/flow.wxss';
+
+.coupon-form { display: flex; align-items: center; gap: 8px; }
+.coupon-form .flow-input { flex: 1; min-width: 0; }
+.coupon-form .flow-button { flex: 0 0 auto; }
+.coupon-ticket { position: relative; display: flex; padding: 0; overflow: hidden; }
+.coupon-ticket::before, .coupon-ticket::after { content: ''; position: absolute; left: 92px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--bg); }
+.coupon-ticket::before { top: -7px; }
+.coupon-ticket::after { bottom: -7px; }
+.coupon-value { flex: none; display: flex; align-items: center; justify-content: center; width: 92px; padding: 16px 6px; box-sizing: border-box; background: var(--accent-soft); color: var(--accent); font: 750 22px/1.15 var(--font-number); text-align: center; border-right: 1px dashed #e3cdb6; }
+.coupon-main { flex: 1; min-width: 0; padding: 14px 14px 12px; }
+.coupon-name { margin-bottom: 2px; }
+.coupon-stub { margin-top: 10px; gap: 8px; }
+.flow-page .coupon-stub .flow-button { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+.coupon-inactive .coupon-value { background: var(--sunken); color: var(--ink-3); border-right-color: var(--line); }
+.coupon-inactive .coupon-name { color: var(--ink-2); }

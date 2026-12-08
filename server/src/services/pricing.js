@@ -24,13 +24,14 @@ function publicProduct(row) {
     options: parseJSON(row.options, []),
     status: row.status,
     sort: row.sort,
+    featured: Boolean(row.featured),
     sold: row.sold,
   };
 }
 
 function normalizeOptions(options) {
   if (!Array.isArray(options)) return [];
-  return options
+  const groups = options
     .filter((g) => g && g.name && Array.isArray(g.items) && g.items.length)
     .map((g) => ({
       name: String(g.name).trim(),
@@ -40,6 +41,14 @@ function normalizeOptions(options) {
         .filter((i) => i && i.name)
         .map((i) => ({ name: String(i.name).trim(), price: Math.max(0, Math.round(Number(i.price) || 0)) })),
     }));
+  if (groups.some((group) => !group.name || !group.items.length || group.items.some((item) => !item.name))) {
+    fail('请填写规格组名称和选项');
+  }
+  if (new Set(groups.map((group) => group.name)).size !== groups.length) fail('规格组名称不能重复');
+  for (const group of groups) {
+    if (new Set(group.items.map((item) => item.name)).size !== group.items.length) fail('同一规格组的选项名称不能重复');
+  }
+  return groups;
 }
 
 /**
@@ -48,6 +57,10 @@ function normalizeOptions(options) {
  * @param {Record<string,string[]|string>} selected
  */
 function priceLine(product, selected = {}) {
+  if (typeof selected !== 'object' || Array.isArray(selected)) fail('商品规格格式不正确');
+  if (Object.keys(selected).some((name) => !product.options.some((group) => group.name === name))) {
+    fail(`「${product.name}」的规格已更新，请移除后重新选择`, 409);
+  }
   let unit = product.price;
   const specParts = [];
   for (const group of product.options) {

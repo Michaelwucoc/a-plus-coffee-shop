@@ -8,6 +8,8 @@ const pricing = require('../services/pricing');
 const coupons = require('../services/coupons');
 const orders = require('../services/orders');
 const epay = require('../services/epay');
+const hours = require('../services/hours');
+const { exchangePhoneCode } = require('../services/wechat-phone');
 
 const r = express.Router();
 
@@ -17,9 +19,13 @@ async function code2openid(code) {
   const qs = new URLSearchParams({
     appid: config.wx.appid, secret: config.wx.secret, js_code: code, grant_type: 'authorization_code',
   });
-  const res = await fetch(`https://api.weixin.qq.com/sns/jscode2session?${qs}`, { signal: AbortSignal.timeout(8000) });
-  const data = await res.json();
-  if (!data.openid) fail(`微信登录失败：${data.errmsg || '未知错误'}`);
+  let data;
+  try {
+    const res = await fetch(`https://api.weixin.qq.com/sns/jscode2session?${qs}`, { signal: AbortSignal.timeout(8000), redirect: 'error' });
+    if (!res.ok) throw new Error();
+    data = await res.json();
+  } catch { fail('微信登录服务暂不可用', 503); }
+  if (data?.errcode || typeof data?.openid !== 'string' || !data.openid) fail('微信登录失败，请重试');
   return data.openid;
 }
 
@@ -61,22 +67,32 @@ r.get('/me', userAuth, (req, res) => {
   ok(res, { ...userView(u), stats });
 });
 
-r.put('/me', userAuth, (req, res) => {
-  const { nickname, avatar, phone } = req.body || {};
-  const u = req.user;
-  db.prepare('UPDATE users SET nickname = ?, avatar = ?, phone = ? WHERE id = ?').run(
-    nickname != null ? String(nickname).slice(0, 20) : u.nickname,
-    avatar != null ? String(avatar).slice(0, 500) : u.avatar,
-    phone != null ? String(phone).replace(/\D/g, '').slice(0, 11) : u.phone,
-    u.id,
-  );
-  ok(res, userView(db.prepare('SELECT * FROM users WHERE id = ?').get(u.id)));
+r.put('/me', userAuth, async (req, res) => {
+  const { nickname, avatar, phone, phoneCode } = req.body || {};
+  if (nickname != null && (typeof nickname !== 'string' || [...nickname.trim()].length > 20)) fail('昵称最多 20 个字');
+  if (avatar != null && (typeof avatar !== 'string' || avatar.length > 500)) fail('头像地址无效');
+  if (phone != null && phoneCode != null) fail('请选择一种手机号填写方式');
+  if (phone != null && (typeof phone !== 'string' || !/^(?:\d{11}|\+[1-9]\d{6,14})?$/.test(phone.trim()))) fail('手机号格式无效');
+  const savedPhone = phoneCode == null ? phone?.trim() : await exchangePhoneCode(phoneCode);
+  const uid = req.user.id;
+  // Preserve omitted fields at UPDATE time, including concurrent changes during code exchange.
+  db.prepare(`UPDATE users SET nickname = COALESCE(?, nickname), avatar = COALESCE(?, avatar),
+    phone = COALESCE(?, phone) WHERE id = ?`).run(nickname?.trim() ?? null, avatar ?? null, savedPhone ?? null, uid);
+  ok(res, userView(db.prepare('SELECT * FROM users WHERE id = ?').get(uid)));
 });
 
 /* ---------------- 门店 & 菜单 ---------------- */
 
 function shopInfo() {
   const s = settings.all();
+  const status = hours.shopStatus();
+  const today = status.todayHours;
+  let businessHours = s.business_hours;
+  if (today) {
+    businessHours = today.enabled
+      ? today.ranges.map(({ start, end }) => `${start}–${end}`).join(' / ')
+      : '今日休息';
+  }
   return {
     name: s.shop_name,
     nameEn: s.shop_name_en,
@@ -84,11 +100,11 @@ function shopInfo() {
     notice: s.notice,
     address: s.address,
     phone: s.phone,
-    businessHours: s.business_hours,
-    isOpen: s.is_open === '1',
+    businessHours,
+    ...status,
     payTypes: config.epay.configured
       ? config.epay.types.map((t) => ({ type: t, name: epay.TYPE_NAMES[t] || t }))
-      : [{ type: 'mock', name: '模拟支付（测试）' }],
+      : config.allowMockPay ? [{ type: 'mock', name: '模拟支付（测试）' }] : [],
     mockPay: config.allowMockPay,
   };
 }
@@ -130,6 +146,8 @@ r.get('/orders', userAuth, (req, res) => {
   }));
 });
 
+const pickupNotifications = require('../services/pickup-notifications');
+
 function ownOrder(req) {
   const o = orders.get(toInt(req.params.id));
   if (!o || o.user_id !== req.user.id) fail('订单不存在', 404);
@@ -138,7 +156,13 @@ function ownOrder(req) {
 
 r.get('/orders/:id', userAuth, (req, res) => {
   const o = ownOrder(req);
-  ok(res, { ...orders.view(o), queueAhead: orders.queueAhead(o) });
+  ok(res, { ...orders.view(o), queueAhead: orders.queueAhead(o), pickupNotification: pickupNotifications.describe(o, req.user) });
+});
+
+r.post('/orders/:id/pickup-subscription', userAuth, (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isSafeInteger(orderId) || orderId < 1) fail('订单不存在', 404);
+  ok(res, pickupNotifications.bind(orderId, req.user.id, req.body));
 });
 
 r.post('/orders/:id/cancel', userAuth, (req, res) => {
@@ -175,14 +199,14 @@ r.post('/orders/:id/pay', userAuth, async (req, res) => {
 /** 轮询支付结果：本地未到账时向易支付主动查单（防止异步通知丢失） */
 r.get('/orders/:id/pay-status', userAuth, async (req, res) => {
   let o = ownOrder(req);
-  if (o.status === 'pending' && config.epay.configured && o.pay_type && o.pay_type !== 'mock') {
+  if (['pending', 'cancelled'].includes(o.status) && config.epay.configured && o.pay_type && o.pay_type !== 'mock') {
     const q = await epay.queryOrder(o.order_no);
     if (q.paid) {
       orders.markPaid(o.order_no, { tradeNo: q.tradeNo, payType: q.type, money: q.money });
       o = orders.get(o.id);
     }
   }
-  ok(res, { status: o.status, paid: !['pending', 'cancelled'].includes(o.status), pickupNo: o.pickup_no });
+  ok(res, { status: o.status, paid: ['paid','making','ready','completed'].includes(o.status), pickupNo: o.pickup_no });
 });
 
 r.post('/orders/:id/mock-pay', userAuth, (req, res) => {
@@ -229,23 +253,23 @@ r.post('/staff/orders/:id/advance', staffAuth, (req, res) => {
 });
 
 r.post('/staff/verify', staffAuth, (req, res) => {
-  // 通过取餐号核销（今日）
-  const no = String((req.body || {}).pickupNo || '').trim().toUpperCase();
-  const o = db.prepare("SELECT * FROM orders WHERE pickup_no = ? AND date(paid_at) = date('now','localtime') AND status IN ('paid','making','ready')").get(no);
-  if (!o) fail('没有找到待取餐的订单');
-  ok(res, orders.view(orders.advance(o.id, 'completed')));
+  const no = String(req.body?.pickupNo || '').trim();
+  const matches = db.prepare("SELECT id, status FROM orders WHERE pickup_no = ? COLLATE NOCASE AND status IN ('paid','making','ready') LIMIT 2").all(no);
+  if (matches.length > 1) fail('有同号订单，请在出餐列表中核对后操作', 409);
+  if (!matches.length) fail('没有找到待取餐的订单');
+  if (matches[0].status !== 'ready') fail('该订单尚未出餐', 409);
+  ok(res, orders.view(orders.advance(matches[0].id, 'completed')));
 });
 
-r.post('/staff/toggle-open', staffAuth, (_req, res) => {
-  settings.set('is_open', settings.get('is_open') === '1' ? '0' : '1');
-  ok(res, { isOpen: settings.get('is_open') === '1' });
+r.post('/staff/toggle-open', staffAuth, (req, res) => {
+  ok(res, hours.setManualMode(req.body?.mode));
 });
 
 /* ---------------- 取餐大屏 ---------------- */
 
 r.get('/board', (_req, res) => {
   const rows = db.prepare(`SELECT pickup_no, status FROM orders
-    WHERE status IN ('paid','making','ready') AND date(paid_at) = date('now','localtime') ORDER BY paid_at`).all();
+    WHERE status IN ('paid','making','ready') AND pickup_no IS NOT NULL ORDER BY paid_at, id`).all();
   ok(res, {
     shop: settings.get('shop_name'),
     making: rows.filter((x) => x.status !== 'ready').map((x) => x.pickup_no),

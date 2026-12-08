@@ -82,18 +82,30 @@ function preview(userId, cart, userCouponId) {
   else if (userCouponId) chosen = list.find((c) => c.id === Number(userCouponId) && c.usable) || null;
   else chosen = list.find((c) => c.usable && c.discount > 0) || null;
   const discount = chosen ? chosen.discount : 0;
-  return { lines, subtotal, discount, total: subtotal - discount, coupons: list, couponId: chosen ? chosen.id : 0 };
+  const total = subtotal - discount;
+  const couponId = chosen ? chosen.id : 0;
+  const confirmed = [couponId, discount, total, lines.map(({ productId, name, qty, unitPrice, spec }) => [productId, name, qty, unitPrice, spec])];
+  const quoteId = crypto.createHash('sha256').update(JSON.stringify(confirmed)).digest('hex');
+  return { lines, subtotal, discount, total, coupons: list, couponId, quoteId };
 }
 
 function assertOpen() {
-  if (settings.get('is_open') !== '1') fail('门店休息中，暂不接单');
+  if (!require('./hours').status().isOpen) fail('门店休息中，暂不接单', 409);
 }
 
-function create(userId, { cart, userCouponId, remark }) {
-  assertOpen();
+function create(userId, { cart, userCouponId, remark, requestId, quoteId }) {
+  if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9_-]{16,80}$/.test(requestId))) {
+    fail('订单提交编号无效');
+  }
   return db.transaction(() => {
+    if (requestId) {
+      const existing = db.prepare('SELECT order_id FROM checkout_requests WHERE user_id = ? AND request_id = ?').get(userId, requestId);
+      if (existing) return get(existing.order_id);
+    }
+    assertOpen();
     // userCouponId: undefined=自动选最优，0=不使用，其它=指定券
     const p = preview(userId, cart, userCouponId);
+    if ((requestId || quoteId !== undefined) && quoteId !== p.quoteId) fail('价格、商品或优惠已更新，请重新核对', 409);
     if (userCouponId && Number(userCouponId) !== p.couponId) fail('所选优惠券不可用');
     if (p.total <= 0) fail('订单金额必须大于 0');
     const timeoutMin = Number(settings.get('order_timeout_min')) || 15;
@@ -114,15 +126,23 @@ function create(userId, { cart, userCouponId, remark }) {
     const ins = db.prepare('INSERT INTO order_items(order_id, product_id, name, image, spec, unit_price, qty) VALUES (?,?,?,?,?,?,?)');
     for (const l of p.lines) ins.run(orderId, l.productId, l.name, l.image, l.spec, l.unitPrice, l.qty);
     if (p.couponId) db.prepare('UPDATE user_coupons SET order_id = ? WHERE id = ?').run(orderId, p.couponId);
+    if (requestId) {
+      db.prepare('INSERT INTO checkout_requests (user_id, request_id, order_id) VALUES (?, ?, ?)').run(userId, requestId, orderId);
+    }
     return get(orderId);
-  })();
+  }).immediate();
 }
 
 function nextPickupNo() {
-  const prefix = settings.get('pickup_prefix') || 'A';
+  const prefix = String(settings.get('pickup_prefix') || 'A').toUpperCase();
   const today = now().slice(0, 10);
-  const { n } = db.prepare("SELECT COUNT(*) n FROM orders WHERE pickup_no IS NOT NULL AND substr(paid_at, 1, 10) = ?").get(today);
-  return `${prefix}${String(n + 1).padStart(3, '0')}`;
+  const rows = db.prepare(`SELECT pickup_no, substr(paid_at, 1, 10) AS paid_day FROM orders
+    WHERE pickup_no IS NOT NULL AND (substr(paid_at, 1, 10) = ? OR status IN ('paid','making','ready'))`).all(today);
+  let number = rows.filter((row) => row.paid_day === today).length + 1;
+  const occupied = new Set(rows.map((row) => row.pickup_no.toUpperCase()));
+  const format = () => `${prefix}${String(number).padStart(3, '0')}`;
+  while (occupied.has(format())) number++;
+  return format();
 }
 
 /**
@@ -140,7 +160,10 @@ function markPaid(orderNo, { tradeNo = '', payType = '', money } = {}) {
       pickup_no = ?, cancel_reason = '', cancelled_at = NULL WHERE id = ?`)
       .run(t, tradeNo, payType, nextPickupNo(), o.id);
     if (o.user_coupon_id) {
-      db.prepare("UPDATE user_coupons SET status = 'used', used_at = ?, order_id = ? WHERE id = ?").run(t, o.id, o.user_coupon_id);
+      // 已关闭的订单可能晚到账。不可覆盖后来订单已锁定或用掉的同一张券。
+      db.prepare(`UPDATE user_coupons SET status = 'used', used_at = ?, order_id = ?
+        WHERE id = ? AND ((status = 'locked' AND order_id = ?) OR (status = 'unused' AND order_id IS NULL))`)
+        .run(t, o.id, o.user_coupon_id, o.id);
     }
     for (const it of db.prepare('SELECT product_id, qty FROM order_items WHERE order_id = ?').all(o.id)) {
       db.prepare('UPDATE products SET sold = sold + ? WHERE id = ?').run(it.qty, it.product_id);
@@ -195,7 +218,12 @@ function advance(orderId, to) {
     sets.push(`${TIME_COL[s]} = COALESCE(${TIME_COL[s]}, ?)`);
     args.push(t);
   }
-  db.prepare(`UPDATE orders SET ${sets.join(', ')} WHERE id = ?`).run(...args, o.id);
+  const changed = db.prepare(`UPDATE orders SET ${sets.join(', ')} WHERE id = ? AND status = ?`).run(...args, o.id, o.status);
+  if (changed.changes !== 1) fail('订单状态已变化，请刷新', 409);
+  if (target === 'ready') {
+    // The order is committed. A notification failure must never undo or block pickup.
+    require('./pickup-notifications').sendReady(o.id).catch(() => console.error(`[pickup] 订单 ${o.id} 提醒结果未确认`));
+  }
   return get(o.id);
 }
 

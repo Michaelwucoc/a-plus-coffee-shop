@@ -1,0 +1,66 @@
+<view class="flow-page">
+  <view class="flow-heading">{{ui.heading}}</view>
+  <view wx:if="{{denied}}" class="flow-panel flow-state">
+    <view>{{ui.denied}}</view>
+    <button class="flow-button flow-outline" bindtap="openMe">{{ui.back}}</button>
+  </view>
+  <view wx:elif="{{!allowed}}" class="flow-panel flow-state">
+    <view>{{error || ui.checking}}</view>
+    <button wx:if="{{error}}" class="flow-button flow-outline" bindtap="authorize">{{ui.retry}}</button>
+  </view>
+
+  <block wx:if="{{allowed}}">
+    <view class="flow-panel flow-row staff-shop">
+      <view class="flow-grow">
+        <view class="flow-title">{{ui.store}}</view>
+        <view class="flow-meta">{{isOpen === null ? (shopError || ui.checkingShop) : (isOpen ? ui.open : (scheduled ? ui.outside : ui.paused))}}</view>
+      </view>
+      <button wx:if="{{isOpen !== null}}" class="flow-button flow-outline" bindtap="toggleOpen" loading="{{action === 'shop'}}" disabled="{{!!action}}">{{isOpen ? ui.pause : ui.resume}}</button>
+      <button wx:elif="{{shopError}}" class="flow-button flow-outline" bindtap="loadShop">{{ui.retry}}</button>
+    </view>
+
+    <view class="flow-panel">
+      <label class="flow-label" for="staff-pickup">{{ui.number}}</label>
+      <view class="staff-verify">
+        <input id="staff-pickup" class="flow-input" value="{{pickupNo}}" placeholder="{{ui.enter}}" maxlength="32" confirm-type="done" bindinput="changePickup" bindconfirm="verify" disabled="{{!!action}}" />
+        <button class="flow-button flow-filled" bindtap="verify" loading="{{action === 'verify'}}" disabled="{{!!action || !pickupNo}}">{{ui.verify}}</button>
+      </view>
+    </view>
+    <view wx:if="{{actionError || feedback}}" class="flow-panel flow-state">{{actionError || feedback}}</view>
+
+    <view class="flow-segments">
+      <button wx:for="{{tabs}}" wx:key="key" class="flow-segment {{tab === item.key ? 'is-selected' : ''}}" aria-role="tab" aria-selected="{{tab === item.key}}" data-tab="{{item.key}}" bindtap="chooseTab" disabled="{{!!action}}">
+        <text>{{item.label}}</text><text wx:if="{{item.count >= 0}}" class="staff-tab-count">{{item.count}}</text>
+      </button>
+    </view>
+    <view wx:if="{{error}}" class="flow-panel flow-state">
+      <view>{{error}}</view>
+      <button class="flow-button flow-outline" bindtap="retryOrders" disabled="{{!!action}}">{{ui.retry}}</button>
+    </view>
+    <view wx:elif="{{loading && !list.length}}" class="flow-panel flow-state">{{ui.loading}}</view>
+    <view wx:elif="{{!list.length}}" class="flow-panel flow-state">{{empty}}</view>
+    <view wx:if="{{hasUnlisted && !error}}" class="flow-panel flow-state">{{ui.limit}}</view>
+
+    <view wx:for="{{list}}" wx:key="id" class="flow-panel">
+      <view class="flow-row staff-order-header">
+        <view class="flow-grow">
+          <view class="flow-meta">{{ui.number}}</view>
+          <view class="staff-pickup">{{item.pickupNo}}</view>
+        </view>
+        <view class="flow-badge {{item.badge}}">{{item.statusText}}</view>
+      </view>
+      <view wx:for="{{item.items}}" wx:for-item="drink" wx:key="lineKey" class="flow-row staff-item">
+        <view class="flow-grow">
+          <view>{{drink.name}}</view>
+          <view wx:if="{{drink.spec}}" class="flow-meta">{{drink.spec}}</view>
+        </view>
+        <text class="flow-amount">×{{drink.qty}}</text>
+      </view>
+      <view wx:if="{{item.remark}}" class="staff-remark flow-long-text">{{ui.remark}} · {{item.remark}}</view>
+      <view class="flow-row flow-divider staff-order-footer">
+        <view class="flow-meta flow-grow">{{item.completedAt || item.paidAt}}</view>
+        <button wx:if="{{item.next}}" class="flow-button flow-filled" data-id="{{item.id}}" bindtap="advance" loading="{{action === item.id}}" disabled="{{!!action || loading || !!error}}">{{item.next.label}}</button>
+      </view>
+    </view>
+  </block>
+</view>

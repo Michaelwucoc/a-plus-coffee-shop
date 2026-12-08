@@ -29,16 +29,12 @@ r.post('/notify', express.urlencoded({ extended: false }), handleNotify);
 
 /** 浏览器支付完成后跳转页 */
 r.get('/return', (req, res) => {
-  const o = req.query.no ? orders.getByNo(String(req.query.no)) : null;
-  const paid = o && !['pending', 'cancelled'].includes(o.status);
   res.type('html').send(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>支付结果</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f5ecdc;
-font-family:-apple-system,"PingFang SC",sans-serif;color:#2b1d14;text-align:center}
-.c{padding:40px 28px}.i{font-size:56px}.t{font-size:22px;font-weight:600;margin:16px 0 8px}.d{color:#8a7666;font-size:15px;line-height:1.6}</style>
-</head><body><div class="c"><div class="i">${paid ? '☕' : '⏳'}</div>
-<div class="t">${paid ? '支付成功' : '支付处理中'}</div>
-<div class="d">${paid ? `取餐号 <b>${o.pickup_no}</b><br>` : ''}请返回「阿普拉斯咖啡」小程序查看订单</div></div></body></html>`);
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>返回小程序</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7faf6;font:16px/1.6 system-ui,sans-serif;color:#172820}
+main{padding:28px;max-width:32rem}p{color:#4e6056}h1{font-size:26px}</style>
+</head><body><main><p>Aplus Café</p><h1>返回小程序查看订单</h1>
+<p>请在订单页确认支付结果和取餐号。如已扣款，请先查看支付状态。</p></main></body></html>`);
 });
 
 module.exports = r;

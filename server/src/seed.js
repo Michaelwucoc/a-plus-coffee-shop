@@ -56,6 +56,9 @@ const MENU = [
 function seedAdmin() {
   const { n } = db.prepare('SELECT COUNT(*) n FROM admins').get();
   if (n === 0) {
+    if (config.production && (config.admin.password.length < 12 || config.admin.password === 'aplus123456')) {
+      throw new Error('首次启动需要设置至少 12 位的管理员密码');
+    }
     db.prepare('INSERT INTO admins(username, password_hash) VALUES (?, ?)')
       .run(config.admin.username, bcrypt.hashSync(config.admin.password, 10));
     console.log(`[seed] 已创建管理员 ${config.admin.username}`);
@@ -70,8 +73,9 @@ function seedMenu() {
       const cid = db.prepare('INSERT INTO categories(name, name_en, note, sort) VALUES (?,?,?,?)')
         .run(cat.name, cat.name_en, cat.note, ci * 10).lastInsertRowid;
       cat.items.forEach(([name, nameEn, price, desc, tags, options], pi) => {
-        db.prepare(`INSERT INTO products(category_id, name, name_en, description, price, tags, options, sort)
-          VALUES (?,?,?,?,?,?,?,?)`).run(cid, name, nameEn, desc, y(price), JSON.stringify(tags), JSON.stringify(options), pi * 10);
+        db.prepare(`INSERT INTO products(category_id, name, name_en, description, price, tags, options, sort, featured)
+          VALUES (?,?,?,?,?,?,?,?,?)`).run(cid, name, nameEn, desc, y(price), JSON.stringify(tags), JSON.stringify(options), pi * 10,
+          tags.includes('招牌') || tags.includes('人气') ? 1 : 0);
       });
     });
   })();
@@ -94,7 +98,7 @@ function seedCoupons() {
 function seed() {
   seedAdmin();
   seedMenu();
-  seedCoupons();
+  if (!config.production) seedCoupons();
 }
 
 module.exports = { seed };
